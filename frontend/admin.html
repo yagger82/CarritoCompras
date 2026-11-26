@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Admin — San Antonio</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root { --primary:#1a3a5c; --accent:#e8a020; --sw:260px; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { font-family:'Inter',sans-serif; background:#f1f4f8; margin:0; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width:var(--sw); min-height:100vh; background:var(--primary);
+      position:fixed; top:0; left:0;
+      display:flex; flex-direction:column; z-index:200;
+      transition:transform .3s;
+    }
+    .sb-brand {
+      padding:1.5rem 1.3rem 1.1rem;
+      font-family:'Playfair Display',serif; font-size:1.25rem; color:var(--accent);
+      border-bottom:1px solid rgba(255,255,255,.1);
+    }
+    .sb-brand small { display:block; color:rgba(255,255,255,.55); font-size:.72rem; font-family:'Inter',sans-serif; margin-top:.2rem; }
+    .sb-nav { padding:.8rem 0; flex:1; overflow-y:auto; }
+    .sb-sec  { font-size:.65rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,.3); padding:.8rem 1.3rem .3rem; }
+    .sb-link {
+      display:flex; align-items:center; gap:.65rem;
+      padding:.6rem 1.3rem; color:rgba(255,255,255,.75); text-decoration:none;
+      font-size:.86rem; font-weight:500; border-left:3px solid transparent;
+      transition:all .2s; cursor:pointer;
+    }
+    .sb-link:hover, .sb-link.active { background:rgba(255,255,255,.08); color:#fff; border-left-color:var(--accent); }
+    .sb-link i { width:18px; text-align:center; }
+    .sb-foot { padding:.9rem 1.3rem; border-top:1px solid rgba(255,255,255,.1); }
+    .sb-foot a { color:rgba(255,255,255,.55); text-decoration:none; font-size:.82rem; display:flex; align-items:center; gap:.5rem; }
+    .sb-foot a:hover { color:var(--accent); }
+
+    /* ── Main ── */
+    .main { margin-left:var(--sw); min-height:100vh; }
+
+    /* ── Topbar ── */
+    .topbar {
+      background:#fff; padding:.85rem 1.6rem;
+      display:flex; align-items:center; justify-content:space-between;
+      border-bottom:1px solid #e5e9f0; position:sticky; top:0; z-index:100;
+      box-shadow:0 1px 6px rgba(0,0,0,.06);
+    }
+    .topbar h5 { margin:0; font-family:'Playfair Display',serif; color:var(--primary); font-size:1.1rem; }
+    .btn-save { background:var(--accent); color:#fff; border:none; padding:.45rem 1.2rem; border-radius:8px; font-weight:600; font-size:.85rem; cursor:pointer; transition:.2s; display:flex; align-items:center; gap:.4rem; }
+    .btn-save:hover { background:#c8891a; transform:translateY(-1px); }
+
+    /* ── Page content ── */
+    .pg { padding:1.6rem; }
+    .panel { display:none; }
+    .panel.active { display:block; }
+
+    /* ── Cards ── */
+    .acard { background:#fff; border-radius:14px; box-shadow:0 2px 12px rgba(0,0,0,.06); margin-bottom:1.4rem; }
+    .acard-hd { padding:1rem 1.4rem; border-bottom:1px solid #f0f2f5; display:flex; align-items:center; justify-content:space-between; }
+    .acard-hd h6 { margin:0; font-weight:700; color:var(--primary); font-size:.93rem; display:flex; align-items:center; gap:.45rem; }
+    .acard-bd { padding:1.4rem; }
+
+    /* ── Forms ── */
+    .form-label { font-size:.8rem; font-weight:600; color:#444; margin-bottom:.25rem; }
+    .form-control, .form-select {
+      border:1.5px solid #dde3ec; border-radius:9px; font-size:.87rem; padding:.5rem .85rem; transition:.2s;
+    }
+    .form-control:focus, .form-select:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(232,160,32,.15); outline:none; }
+    textarea.form-control { resize:vertical; }
+
+    /* ── Stat mini ── */
+    .smi { background:#fff; border-radius:12px; padding:1rem 1.2rem; box-shadow:0 2px 10px rgba(0,0,0,.06); display:flex; align-items:center; gap:.9rem; }
+    .smi-ic { width:44px; height:44px; border-radius:11px; display:flex; align-items:center; justify-content:center; font-size:1.25rem; flex-shrink:0; }
+    .smi .val { font-size:1.35rem; font-weight:700; color:var(--primary); line-height:1; }
+    .smi .lbl { font-size:.73rem; color:#888; margin-top:.15rem; }
+
+    /* ── Table ── */
+    .ptbl th { font-size:.74rem; font-weight:700; text-transform:uppercase; letter-spacing:.4px; color:#888; border:none; padding:.65rem .9rem; background:#fafbfc; }
+    .ptbl td { vertical-align:middle; font-size:.86rem; padding:.7rem .9rem; border-color:#f0f3f7; }
+    .ptbl tbody tr:hover { background:#fafbfe; }
+    .pthumb { width:46px; height:46px; object-fit:cover; border-radius:8px; }
+    .bcat { font-size:.7rem; padding:.22rem .65rem; border-radius:50px; font-weight:600; }
+
+    /* ── Action buttons ── */
+    .bact { width:30px; height:30px; border-radius:7px; border:none; display:inline-flex; align-items:center; justify-content:center; font-size:.85rem; cursor:pointer; transition:.2s; }
+    .b-ed  { background:#e8f4fd; color:#1a6fa0; } .b-ed:hover  { background:#1a6fa0; color:#fff; }
+    .b-dl  { background:#fce8e8; color:#c0392b; } .b-dl:hover  { background:#c0392b; color:#fff; }
+    .b-st  { background:#e8f8e8; color:#2e7d32; } .b-st:hover  { background:#2e7d32; color:#fff; }
+    .b-st.off { background:#f5f5f5; color:#aaa; }
+
+    /* ── Modal ── */
+    .modal-header { background:var(--primary); color:#fff; }
+    .modal-title  { font-family:'Playfair Display',serif; font-size:1.05rem; }
+    .modal-header .btn-close { filter:invert(1); }
+
+    /* ── Toast ── */
+    #toast-wrap { position:fixed; bottom:1.4rem; right:1.4rem; z-index:9999; display:flex; flex-direction:column; gap:.5rem; }
+    .tst {
+      background:var(--primary); color:#fff; border-radius:11px; padding:.8rem 1.2rem;
+      display:flex; align-items:center; gap:.6rem; font-size:.86rem; font-weight:500;
+      box-shadow:0 6px 24px rgba(0,0,0,.2); min-width:250px;
+      animation:stIn .3s ease;
+    }
+    .tst i { color:var(--accent); font-size:1rem; }
+    .tst.warn i { color:#ffc107; }
+    @keyframes stIn { from { transform:translateX(50px); opacity:0; } to { transform:translateX(0); opacity:1; } }
+
+    /* ── Preview image ── */
+    .img-prev { width:100%; height:150px; object-fit:cover; border-radius:10px; border:2px dashed #dde3ec; display:none; margin-top:.5rem; }
+    .img-prev.show { display:block; }
+
+    /* ── Output box ── */
+    .output-box {
+      background:#0d1117; color:#58a6ff; font-family:monospace; font-size:.78rem;
+      border-radius:10px; padding:1rem; white-space:pre-wrap; word-break:break-all;
+      max-height:260px; overflow-y:auto; margin-top:.8rem; display:none;
+      border:1px solid #30363d;
+    }
+    .output-box.show { display:block; }
+
+    /* ── Responsive ── */
+    @media(max-width:768px){
+      .sidebar{transform:translateX(-100%);}
+      .sidebar.open{transform:translateX(0);}
+      .main{margin-left:0;}
+      .topbar{padding:.8rem 1rem;}
+      .pg{padding:1rem;}
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════ SIDEBAR ══════════ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <i class="bi bi-book-half"></i> San Antonio
+    <small>Panel de Administración</small>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-sec">Principal</div>
+    <a class="sb-link active" onclick="go('dashboard',this)"><i class="bi bi-grid-1x2-fill"></i>Dashboard</a>
+
+    <div class="sb-sec">Catálogo</div>
+    <a class="sb-link" onclick="go('rubros',this)"><i class="bi bi-diagram-3-fill"></i>Rubros</a>
+    <a class="sb-link" onclick="go('categorias',this)"><i class="bi bi-tags-fill"></i>Categorías</a>
+    <a class="sb-link" onclick="go('productos',this)"><i class="bi bi-box-seam-fill"></i>Productos</a>
+
+    <div class="sb-sec">Empresa</div>
+    <a class="sb-link" onclick="go('empresa',this)"><i class="bi bi-building-fill"></i>Datos de la empresa</a>
+    <a class="sb-link" onclick="go('contacto',this)"><i class="bi bi-telephone-fill"></i>Contacto y horarios</a>
+    <a class="sb-link" onclick="go('redes',this)"><i class="bi bi-share-fill"></i>Redes sociales</a>
+    <a class="sb-link" onclick="go('hero',this)"><i class="bi bi-image-fill"></i>Hero / Portada</a>
+    <a class="sb-link" onclick="go('stats',this)"><i class="bi bi-bar-chart-fill"></i>Estadísticas</a>
+    <a class="sb-link" onclick="go('testimonios',this)"><i class="bi bi-chat-quote-fill"></i>Testimonios</a>
+  </nav>
+  <div class="sb-foot">
+    <a href="/" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right"></i>Ver landing page</a>
+    <a href="#" onclick="cerrarSesion()" style="margin-top:.5rem;color:rgba(255,100,100,.8)"><i class="bi bi-box-arrow-left me-1"></i>Cerrar sesión</a>
+  </div>
+</aside>
+
+<!-- ══════════ PANTALLA DE LOGIN ══════════ -->
+<div id="login-screen" style="display:none;position:fixed;inset:0;background:var(--primary);z-index:9999;display:flex;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:16px;padding:2.5rem;width:100%;max-width:360px;box-shadow:0 20px 60px rgba(0,0,0,.3);">
+    <div style="text-align:center;margin-bottom:1.5rem;">
+      <i class="bi bi-book-half" style="font-size:2rem;color:var(--primary)"></i>
+      <h1 style="font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--primary);margin:.5rem 0 .2rem">San Antonio</h1>
+      <p style="font-size:.85rem;color:#888;margin:0">Panel de administración</p>
+    </div>
+    <form id="form-login" onsubmit="iniciarSesion(event)">
+      <label for="inp-pass" style="font-size:.8rem;font-weight:600;color:#444;display:block;margin-bottom:.3rem">Contraseña</label>
+      <input type="password" id="inp-pass" class="form-control mb-3"
+             placeholder="Contraseña del panel"
+             aria-label="Contraseña del panel de administración"
+             required autocomplete="current-password">
+      <div id="login-error" role="alert" style="color:#c0392b;font-size:.82rem;margin-bottom:.8rem;display:none"></div>
+      <button type="submit" class="btn-save w-100" style="justify-content:center;padding:.65rem">
+        <i class="bi bi-shield-lock-fill me-2"></i>Ingresar
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- ══════════ MAIN ══════════ -->
+<div class="main">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:.8rem;">
+      <button class="btn btn-sm border-0 d-md-none" onclick="document.getElementById('sidebar').classList.toggle('open')">
+        <i class="bi bi-list fs-4 text-secondary"></i>
+      </button>
+      <h5 id="page-title">Dashboard</h5>
+    </div>
+    <div style="display:flex;gap:.6rem;align-items:center;">
+      <button class="btn-save" onclick="guardar()"><i class="bi bi-floppy-fill"></i>Guardar cambios</button>
+      <button class="btn btn-sm btn-outline-danger" onclick="resetear()" title="Borrar cambios guardados y volver a valores originales">
+        <i class="bi bi-arrow-counterclockwise me-1"></i>Restablecer
+      </button>
+      <a href="index.html" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye me-1"></i>Vista previa</a>
+    </div>
+  </div>
+
+  <div class="pg">
+
+    <!-- ════ DASHBOARD ════ -->
+    <div id="p-dashboard" class="panel active">
+      <div class="row g-3 mb-4" id="dash-cards"></div>
+      <div class="row g-3">
+        <div class="col-lg-6">
+          <div class="acard">
+            <div class="acard-hd"><h6><i class="bi bi-star text-warning"></i>Productos destacados</h6>
+              <a href="#" class="text-muted small text-decoration-none" onclick="go('productos',null)">Ver todos →</a>
+            </div>
+            <div class="acard-bd p-0"><table class="table ptbl mb-0" id="dash-dest"></table></div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="acard">
+            <div class="acard-hd"><h6><i class="bi bi-info-circle text-primary"></i>Resumen de configuración</h6></div>
+            <div class="acard-bd" id="dash-cfg"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ RUBROS ════ -->
+    <div id="p-rubros" class="panel">
+      <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <p class="text-muted small mb-0">Un rubro activo se publica como sección del catálogo. Al desactivarlo se ocultan también sus categorías y productos.</p>
+        <button class="btn-save" onclick="abrirModalRubro()"><i class="bi bi-plus-lg"></i>Nuevo rubro</button>
+      </div>
+      <div class="acard">
+        <div class="acard-bd p-0">
+          <div class="table-responsive">
+            <table class="table ptbl mb-0">
+              <thead><tr>
+                <th>Orden</th><th>Rubro</th><th>Identificador</th><th>Estado</th><th>Acciones</th>
+              </tr></thead>
+              <tbody id="tbody-rubros"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ PRODUCTOS ════ -->
+    <div id="p-productos" class="panel">
+      <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <div class="d-flex flex-wrap gap-2">
+          <input type="search" class="form-control" id="buscar" placeholder="Buscar…" style="width:200px" oninput="renderTabla()">
+          <select class="form-select" id="filtCat" style="width:175px" onchange="renderTabla()">
+            <option value="">Todas las categorías</option>
+          </select>
+        </div>
+        <button class="btn-save" onclick="abrirModal()"><i class="bi bi-plus-lg"></i>Nuevo producto</button>
+      </div>
+      <div class="acard">
+        <div class="acard-bd p-0">
+          <div class="table-responsive">
+            <table class="table ptbl mb-0">
+              <thead><tr>
+                <th>Img</th><th>Nombre</th><th>Categoría</th><th>Precio</th>
+                <th>Destacado</th><th>Estado</th><th>Acciones</th>
+              </tr></thead>
+              <tbody id="tbody-prod"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ CATEGORÍAS ════ -->
+    <div id="p-categorias" class="panel">
+      <div class="acard">
+        <div class="acard-hd"><h6><i class="bi bi-tags text-warning"></i>Categorías del catálogo</h6>
+          <button class="btn-save" onclick="abrirModalCategoria()"><i class="bi bi-plus-lg"></i>Nueva categoría</button>
+        </div>
+        <div class="acard-bd"><div class="row g-3" id="lista-cats"></div></div>
+      </div>
+    </div>
+
+    <!-- ════ EMPRESA ════ -->
+    <div id="p-empresa" class="panel">
+      <div class="acard">
+        <div class="acard-hd"><h6><i class="bi bi-building text-warning"></i>Datos de la empresa</h6></div>
+        <div class="acard-bd">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Nombre de la empresa</label>
+              <input class="form-control" id="e-nombre">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Año de fundación</label>
+              <input class="form-control" type="number" id="e-fund">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Razón social <small class="text-muted">(opcional)</small></label>
+              <input class="form-control" id="e-razon" placeholder="Solo si ya está definida">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">RUC <small class="text-muted">(opcional)</small></label>
+              <input class="form-control" id="e-ruc" placeholder="Solo si ya está definido">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Slogan</label>
+              <input class="form-control" id="e-slogan">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Descripción corta (aparece en el footer)</label>
+              <textarea class="form-control" id="e-desc" rows="3"></textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Icono logo <small class="text-muted">(Bootstrap Icons, ej: bi-book-half)</small></label>
+              <div class="input-group">
+                <span class="input-group-text"><i id="prev-icon" class="bi bi-book-half"></i></span>
+                <input class="form-control" id="e-icon" oninput="document.getElementById('prev-icon').className='bi '+this.value">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ CONTACTO Y HORARIOS ════ -->
+    <div id="p-contacto" class="panel">
+      <div class="row g-3">
+        <div class="col-lg-6">
+          <div class="acard">
+            <div class="acard-hd"><h6><i class="bi bi-telephone text-warning"></i>Información de contacto</h6></div>
+            <div class="acard-bd">
+              <div class="row g-3">
+                <div class="col-12">
+                  <label class="form-label">Dirección</label>
+                  <input class="form-control" id="c-dir">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Teléfono</label>
+                  <input class="form-control" id="c-tel" placeholder="+500 0000-0000">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">WhatsApp <small class="text-muted">(solo números)</small></label>
+                  <input class="form-control" id="c-wa" placeholder="50200000000">
+                </div>
+                <div class="col-12">
+                  <label class="form-label">Correo electrónico</label>
+                  <input class="form-control" type="email" id="c-email">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="acard">
+            <div class="acard-hd"><h6><i class="bi bi-clock text-warning"></i>Horarios de atención</h6></div>
+            <div class="acard-bd">
+              <div class="row g-2">
+                <div class="col-12"><p class="mb-1 fw-semibold small text-muted">Lunes a Sábado</p></div>
+                <div class="col-4"><label class="form-label">Días</label><input class="form-control" id="h-sd"></div>
+                <div class="col-4"><label class="form-label">Apertura</label><input class="form-control" id="h-sa"></div>
+                <div class="col-4"><label class="form-label">Cierre</label><input class="form-control" id="h-sc"></div>
+                <div class="col-12 mt-2"><p class="mb-1 fw-semibold small text-muted">Domingo</p></div>
+                <div class="col-4"><label class="form-label">Días</label><input class="form-control" id="h-dd"></div>
+                <div class="col-4"><label class="form-label">Apertura</label><input class="form-control" id="h-da"></div>
+                <div class="col-4"><label class="form-label">Cierre</label><input class="form-control" id="h-dc"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ REDES SOCIALES ════ -->
+    <div id="p-redes" class="panel">
+      <div class="acard">
+        <div class="acard-hd"><h6><i class="bi bi-share text-warning"></i>Redes sociales</h6></div>
+        <div class="acard-bd">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label"><i class="bi bi-facebook me-1 text-primary"></i>Facebook</label>
+              <input class="form-control" id="r-fb" placeholder="https://facebook.com/tu-pagina">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label"><i class="bi bi-instagram me-1" style="color:#e1306c"></i>Instagram</label>
+              <input class="form-control" id="r-ig" placeholder="https://instagram.com/tu-usuario">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label"><i class="bi bi-tiktok me-1"></i>TikTok</label>
+              <input class="form-control" id="r-tt" placeholder="https://tiktok.com/@tu-usuario">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ HERO ════ -->
+    <div id="p-hero" class="panel">
+      <div class="acard">
+        <div class="acard-hd"><h6><i class="bi bi-image text-warning"></i>Sección Hero / Portada</h6></div>
+        <div class="acard-bd">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label">Texto del badge (etiqueta pequeña sobre el título)</label>
+              <input class="form-control" id="hero-badge">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Título principal <small class="text-muted">(usa &lt;span&gt; para colorear una palabra)</small></label>
+              <input class="form-control" id="hero-titulo">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Descripción</label>
+              <textarea class="form-control" id="hero-desc" rows="3"></textarea>
+            </div>
+            <div class="col-12">
+              <label class="form-label">URL de imagen de fondo</label>
+              <input class="form-control" id="hero-img" oninput="prvHero(this.value)" placeholder="https://...">
+              <small class="text-muted">Recomendado: Unsplash 1600×900px mínimo.</small>
+              <img id="hero-prv" class="img-prev" alt="Preview hero">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ ESTADÍSTICAS ════ -->
+    <div id="p-stats" class="panel">
+      <div class="acard">
+        <div class="acard-hd"><h6><i class="bi bi-bar-chart text-warning"></i>Barra de estadísticas</h6></div>
+        <div class="acard-bd">
+          <p class="text-muted small mb-3">Aparecen en la barra debajo del hero.</p>
+          <div class="row g-3" id="stats-flds"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ TESTIMONIOS ════ -->
+    <div id="p-testimonios" class="panel">
+      <div class="acard">
+        <div class="acard-hd"><h6><i class="bi bi-chat-quote text-warning"></i>Testimonios</h6></div>
+        <div class="acard-bd" id="testi-flds"></div>
+      </div>
+    </div>
+
+
+  </div><!-- /pg -->
+</div><!-- /main -->
+
+<!-- ══════════ MODAL PRODUCTO ══════════ -->
+<div class="modal fade" id="mProd" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content border-0" style="border-radius:14px;overflow:hidden;">
+      <div class="modal-header">
+        <h5 class="modal-title" id="m-title">Nuevo producto</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <input type="hidden" id="m-id">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Nombre del producto *</label>
+            <input class="form-control" id="m-nombre" placeholder="Ej: Cuaderno universitario">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Categoría *</label>
+            <select class="form-select" id="m-cat"></select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="m-precio">Precio en guaraníes (opcional)</label>
+            <div class="input-group">
+              <span class="input-group-text">Gs.</span>
+              <input class="form-control" type="number" step="1" min="0" id="m-precio" placeholder="Dejar vacío si se consulta">
+            </div>
+            <div class="form-text">Se publica solo si eliges mostrar el precio y el producto está activo.</div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="m-moneda">Moneda</label>
+            <input class="form-control" id="m-moneda" maxlength="3" value="PYG" autocomplete="off">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="m-mostrar">Publicar precio</label>
+            <select class="form-select" id="m-mostrar">
+              <option value="false">No, consultar</option>
+              <option value="true">Sí, mostrar el importe</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">¿Destacado?</label>
+            <select class="form-select" id="m-dest">
+              <option value="false">No</option>
+              <option value="true">Sí — aparece en portada</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Estado</label>
+            <select class="form-select" id="m-activo">
+              <option value="true">Activo (visible)</option>
+              <option value="false">Inactivo (oculto)</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="m-orden">Orden</label>
+            <input class="form-control" type="number" min="0" step="1" id="m-orden" value="0">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="m-icono">Icono <small class="text-muted">(opcional)</small></label>
+            <input class="form-control" id="m-icono" placeholder="bi-bank2">
+          </div>
+          <div class="col-12">
+            <p class="small text-muted mb-0" id="m-rubro-info"></p>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Descripción</label>
+            <textarea class="form-control" id="m-desc" rows="2"></textarea>
+          </div>
+          <div class="col-12">
+            <label class="form-label">URL de imagen</label>
+            <input class="form-control" id="m-img" placeholder="https://…" oninput="prvProd(this.value)">
+            <img id="m-prv" class="img-prev" alt="Preview">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button class="btn-save" onclick="saveProd()"><i class="bi bi-floppy-fill"></i>Guardar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ MODAL RUBRO ══════════ -->
+<div class="modal fade" id="mRubro" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content border-0" style="border-radius:14px;overflow:hidden;">
+      <div class="modal-header">
+        <h5 class="modal-title" id="mr-title">Nuevo rubro</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <input type="hidden" id="mr-id">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="mr-nombre">Nombre *</label>
+            <input class="form-control" id="mr-nombre" oninput="autollenarSlug('mr-nombre','mr-slug','mr-id')">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="mr-slug">Identificador (slug) *</label>
+            <input class="form-control" id="mr-slug" placeholder="libreria">
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="mr-desc">Descripción</label>
+            <textarea class="form-control" id="mr-desc" rows="2"></textarea>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="mr-icono">Icono</label>
+            <input class="form-control" id="mr-icono" placeholder="bi-book-half">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" for="mr-color">Color</label>
+            <input class="form-control" id="mr-color" value="#1a3a5c">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" for="mr-bg">Fondo</label>
+            <input class="form-control" id="mr-bg" value="#e8edf4">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label" for="mr-orden">Orden</label>
+            <input class="form-control" type="number" min="0" step="1" id="mr-orden" value="0">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="mr-activo">Estado</label>
+            <select class="form-select" id="mr-activo">
+              <option value="true">Activo (publicado)</option>
+              <option value="false">Inactivo (oculto)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button class="btn-save" onclick="saveRubro()"><i class="bi bi-floppy-fill"></i>Guardar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ MODAL CATEGORÍA ══════════ -->
+<div class="modal fade" id="mCat" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content border-0" style="border-radius:14px;overflow:hidden;">
+      <div class="modal-header">
+        <h5 class="modal-title" id="mc-title">Nueva categoría</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <input type="hidden" id="mc-id">
+        <input type="hidden" id="mc-slug-prev">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="mc-rubro">Rubro *</label>
+            <select class="form-select" id="mc-rubro"></select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="mc-nombre">Nombre *</label>
+            <input class="form-control" id="mc-nombre" oninput="autollenarSlug('mc-nombre','mc-slug','mc-id')">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="mc-slug">Identificador (slug) *</label>
+            <input class="form-control" id="mc-slug">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="mc-orden">Orden</label>
+            <input class="form-control" type="number" min="0" step="1" id="mc-orden" value="0">
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="mc-desc">Descripción</label>
+            <textarea class="form-control" id="mc-desc" rows="2"></textarea>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="mc-icono">Icono</label>
+            <input class="form-control" id="mc-icono" placeholder="bi-tag">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="mc-color">Color</label>
+            <input class="form-control" id="mc-color" value="#1a3a5c">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="mc-bg">Fondo</label>
+            <input class="form-control" id="mc-bg" value="#e8edf4">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="mc-activo">Estado</label>
+            <select class="form-select" id="mc-activo">
+              <option value="true">Activa</option>
+              <option value="false">Inactiva (oculta sus productos)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button class="btn-save" onclick="saveCategoria()"><i class="bi bi-floppy-fill"></i>Guardar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-wrap"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- SCRIPT 1: solo datos — aislado para que un error de lógica no lo afecte -->
+<script id="cfg-data">
+const CONFIG = {
+  empresa: {
+    nombre:      "San Antonio",
+    slogan:      "Tu tienda de librería y ferretería de confianza",
+    descripcion: "Tu librería, ferretería y punto de servicios financieros de confianza. Más de 25 años sirviendo a nuestra comunidad con calidad y dedicación.",
+    fundacion:   1998,
+    logo_icon:   "bi-book-half"
+  },
+  contacto: {
+    direccion:  "Completar dirección — San Antonio, Paraguay",
+    telefono:   "+595 XXX XXX XXX",
+    whatsapp:   "595XXXXXXXXX",
+    email:      "consultas@san-antonio.com.py",
+    facebook:   "#",
+    instagram:  "#",
+    tiktok:     "#"
+  },
+  horarios: {
+    semana:  { dias:"Lun – Sáb", apertura:"7:00 a.m.", cierre:"7:00 p.m." },
+    domingo: { dias:"Dom",       apertura:"8:00 a.m.", cierre:"1:00 p.m." }
+  },
+  estadisticas: [
+    { numero:"–",  label:"Años de experiencia"   },
+    { numero:"–",  label:"Amplio stock"           },
+    { numero:"–",  label:"Clientes satisfechos"  },
+    { numero:"–",  label:"Servicios disponibles" }
+  ],
+  hero: {
+    badge:      "Desde 1998 en tu comunidad",
+    titulo:     "Tu tienda de <span>librería</span> y ferretería de confianza",
+    descripcion:"Cuadernos, libros, lápices, útiles escolares y herramientas de ferretería — todo lo que necesitas bajo un mismo techo.",
+    imagen_url: "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1600&q=80"
+  },
+  productos: [
+    { id:"p001", nombre:"Cuaderno universitario 100 hojas", categoria:"cuadernos", precio:null,  descripcion:"Cuaderno universitario rayado, tapa dura, 100 hojas.",         imagen:"https://images.unsplash.com/photo-1456735190827-d1262f71b8a3?auto=format&fit=crop&w=400&q=80", destacado:true,  activo:true },
+    { id:"p002", nombre:"Set lápices de colores x12",       categoria:"lapices",   precio:null,  descripcion:"Set de 12 lápices de colores brillantes para arte y escuela.", imagen:"https://images.unsplash.com/photo-1587464225324-5ef72e3b4b1c?auto=format&fit=crop&w=400&q=80", destacado:true,  activo:true },
+    { id:"p003", nombre:"Libro de texto Matemáticas 5°",    categoria:"libros",    precio:null,  descripcion:"Libro de texto oficial de matemáticas para quinto grado.",     imagen:"https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?auto=format&fit=crop&w=400&q=80", destacado:true,  activo:true },
+    { id:"p004", nombre:"Kit útiles escolares básico",      categoria:"utiles",    precio:null,  descripcion:"Regla, compás, escuadra, transportador y borrador.",            imagen:"https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=400&q=80", destacado:true,  activo:true },
+    { id:"p005", nombre:"Resma papel bond carta",           categoria:"papeleria", precio:null,  descripcion:"Resma de 500 hojas papel bond 75g tamaño carta.",              imagen:"https://images.unsplash.com/photo-1568667256549-094345857637?auto=format&fit=crop&w=400&q=80", destacado:false, activo:true },
+    { id:"p006", nombre:"Set acuarelas 24 colores",         categoria:"arte",      precio:null,  descripcion:"Acuarelas profesionales en pastilla, 24 colores vivos.",        imagen:"https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=400&q=80", destacado:false, activo:true },
+    { id:"p007", nombre:"Bolígrafo azul BIC x10",           categoria:"lapices",   precio:null,  descripcion:"Pack de 10 bolígrafos BIC azules punta media.",                imagen:"https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=400&q=80", destacado:false, activo:true },
+    { id:"p008", nombre:"Mochila escolar mediana",          categoria:"utiles",    precio:null, descripcion:"Mochila resistente con múltiples compartimentos.",              imagen:"https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=400&q=80", destacado:false, activo:true }
+  ],
+  categorias: {
+    cuadernos:  { label:"Cuadernos y Libretas", icon:"bi-journal-text",      color:"#e8a020", bg:"#fef3e2" },
+    lapices:    { label:"Lápices y Bolígrafos", icon:"bi-pencil-fill",        color:"#1a6fa0", bg:"#e8f4fd" },
+    libros:     { label:"Libros y Textos",       icon:"bi-book-fill",          color:"#c0392b", bg:"#fce8e8" },
+    utiles:     { label:"Útiles Escolares",      icon:"bi-scissors",           color:"#2e7d32", bg:"#e8f8e8" },
+    papeleria:  { label:"Papelería y Oficina",   icon:"bi-file-earmark-text",  color:"#7b2d8b", bg:"#f3e8fd" },
+    arte:       { label:"Arte y Manualidades",   icon:"bi-palette-fill",       color:"#d4a017", bg:"#fff3cd" },
+    ferreteria: { label:"Ferretería",            icon:"bi-tools",              color:"#1a3a5c", bg:"#e8edf4" }
+  },
+  testimonios: [
+    { nombre:"María Rodríguez", rol:"Madre de familia",      iniciales:"MR", estrellas:5,   texto:"Llevo años comprando todos los útiles de mis hijos aquí. Siempre tienen todo lo que necesito y a buen precio." },
+    { nombre:"José Leiva",      rol:"Técnico independiente", iniciales:"JL", estrellas:5,   texto:"Hago mis recargas y giros aquí desde hace dos años. Super rápido y sin problemas." },
+    { nombre:"Ana Córdova",     rol:"Estudiante de diseño",  iniciales:"AC", estrellas:4.5, texto:"El surtido de lápices y materiales de arte es increíble. Muy recomendado para artistas." }
+  ]
+};
+</script>
+
+<!-- SCRIPT 2: lógica de la aplicación -->
+<script>
+/* ════════════════════════════════════════════════════
+   HELPER: escapa HTML para inserción segura en innerHTML
+   ════════════════════════════════════════════════════ */
+function esc(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatearPrecio(precio, moneda) {
+  if (typeof precio !== 'number' || !Number.isFinite(precio)) return 'Sin precio';
+  var mon = (moneda || 'PYG').trim().toUpperCase();
+  var dec = (mon === 'PYG' && Math.round(precio * 100) % 100 === 0) ? 0 : 2;
+  try {
+    return new Intl.NumberFormat('es-PY', { style:'currency', currency: mon, maximumFractionDigits: dec }).format(precio);
+  } catch (e) {
+    return mon + ' ' + precio;
+  }
+}
+
+function textoPrecioAdmin(p) {
+  if (typeof p.precio !== 'number' || !Number.isFinite(p.precio)) return 'Sin precio';
+  var txt = formatearPrecio(p.precio, p.moneda);
+  return p.mostrar_precio ? txt : txt + ' (oculto)';
+}
+
+function slugify(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
+}
+
+function autollenarSlug(idNombre, idSlug, idOculto) {
+  if (document.getElementById(idOculto).value) return;
+  document.getElementById(idSlug).value = slugify(document.getElementById(idNombre).value);
+}
+
+function api(method, url, body) {
+  return fetch(url, {
+    method: method,
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined
+  }).then(function(r) {
+    return r.json().then(function(d) { return { status: r.status, data: d }; })
+      .catch(function() { return { status: r.status, data: {} }; });
+  });
+}
+
+/* Helper: crea elemento de texto y lo añade a un nodo padre */
+function txt(parent, str) {
+  parent.appendChild(document.createTextNode(String(str == null ? '' : str)));
+}
+
+/* ═══════════════════════════════════════════════════
+   ESTADO
+   ═══════════════════════════════════════════════════ */
+var cfg     = JSON.parse(JSON.stringify(CONFIG));
+var modalBS = null;
+var modalRubro = null;
+var modalCat = null;
+
+/* ── Merge profundo ── */
+function mergeDeep(base, over) {
+  if (!over || typeof over !== 'object') return base;
+  var r = JSON.parse(JSON.stringify(base));
+  Object.keys(over).forEach(function(k) {
+    if (k in r && r[k] !== null && typeof r[k] === 'object' && !Array.isArray(r[k])) {
+      r[k] = mergeDeep(r[k], over[k]);
+    } else {
+      r[k] = over[k];
+    }
+  });
+  return r;
+}
+
+/* ═══════════════════════════════════════════════════
+   AUTENTICACIÓN
+   ═══════════════════════════════════════════════════ */
+function mostrarLogin() {
+  var ls = document.getElementById('login-screen');
+  var main = document.querySelector('.main');
+  var sb = document.getElementById('sidebar');
+  if (ls)   ls.style.display   = 'flex';
+  if (main) main.style.display = 'none';
+  if (sb)   sb.style.display   = 'none';
+}
+
+function ocultarLogin() {
+  var ls = document.getElementById('login-screen');
+  var main = document.querySelector('.main');
+  var sb = document.getElementById('sidebar');
+  if (ls)   ls.style.display   = 'none';
+  if (main) main.style.display = '';
+  if (sb)   sb.style.display   = '';
+}
+
+function iniciarSesion(e) {
+  e.preventDefault();
+  var pass  = document.getElementById('inp-pass').value;
+  var errEl = document.getElementById('login-error');
+  errEl.style.display = 'none';
+
+  fetch('/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: pass })
+  })
+  .then(function(r) { return r.json().then(function(d) { return { status: r.status, data: d }; }); })
+  .then(function(r) {
+    if (r.status === 200 && r.data.ok) {
+      document.getElementById('inp-pass').value = '';
+      ocultarLogin();
+      inicializar();
+    } else {
+      errEl.textContent = r.data.error || 'Credenciales incorrectas.';
+      errEl.style.display = 'block';
+    }
+  })
+  .catch(function() {
+    errEl.textContent = 'No se pudo conectar al servidor.';
+    errEl.style.display = 'block';
+  });
+}
+
+function cerrarSesion() {
+  fetch('/logout', { method: 'POST' }).catch(function(){});
+  mostrarLogin();
+}
+
+/* ═══════════════════════════════════════════════════
+   ARRANQUE — espera DOM + respuesta del servidor
+   ═══════════════════════════════════════════════════ */
+function arrancar(dataServidor) {
+  if (dataServidor) {
+    cfg = mergeDeep(JSON.parse(JSON.stringify(CONFIG)), dataServidor);
+    if (Array.isArray(dataServidor.productos)) cfg.productos = dataServidor.productos;
+    if (dataServidor.categorias && typeof dataServidor.categorias === 'object') cfg.categorias = dataServidor.categorias;
+    if (Array.isArray(dataServidor.rubros)) cfg.rubros = dataServidor.rubros;
+    if (Array.isArray(dataServidor.testimonios)) cfg.testimonios = dataServidor.testimonios;
+    if (Array.isArray(dataServidor.estadisticas)) cfg.estadisticas = dataServidor.estadisticas;
+  }
+  if (!Array.isArray(cfg.rubros)) cfg.rubros = [];
+  if (!modalBS) modalBS = new bootstrap.Modal(document.getElementById('mProd'));
+  if (!modalRubro) modalRubro = new bootstrap.Modal(document.getElementById('mRubro'));
+  if (!modalCat) modalCat = new bootstrap.Modal(document.getElementById('mCat'));
+  var selCat = document.getElementById('m-cat');
+  if (selCat && !selCat.dataset.bound) {
+    selCat.addEventListener('change', mostrarRubroProducto);
+    selCat.dataset.bound = '1';
+  }
+  poblarSelectCats();
+  poblarFiltro();
+  cargarForms();
+  renderDash();
+  renderTabla();
+  renderCats();
+  renderRubros();
+}
+
+function inicializar() {
+  fetch('/api/config-admin', { cache: 'no-store' })
+    .then(function(r) {
+      if (r.status === 401) { mostrarLogin(); return null; }
+      return r.ok ? r.json() : null;
+    })
+    .then(function(data) {
+      if (data) arrancar(data);
+      else toast('No se pudo leer la configuración guardada.', 'warn');
+    })
+    .catch(function() { arrancar(null); });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  // Muestra login por defecto
+  mostrarLogin();
+  // Comprueba si hay sesión activa con el endpoint dedicado
+  fetch('/session', { cache: 'no-store' })
+    .then(function(r) { return r.ok ? r.json() : { autenticado: false }; })
+    .then(function(data) {
+      if (data.autenticado) {
+        ocultarLogin();
+        inicializar();
+      }
+      // Si no está autenticado, el login ya está visible
+    })
+    .catch(function() {
+      // Sin servidor — cargar con defaults para desarrollo offline
+      ocultarLogin();
+      arrancar(null);
+      toast('Servidor no disponible. Trabajando con datos locales.', 'warn');
+    });
+});
+
+/* ═══════════════════════════════════════════════════
+   NAVEGACIÓN
+   ═══════════════════════════════════════════════════ */
+function go(id, el) {
+  document.querySelectorAll('.panel').forEach(function(p) { p.classList.remove('active'); });
+  document.getElementById('p-' + id).classList.add('active');
+  document.querySelectorAll('.sb-link').forEach(function(l) { l.classList.remove('active'); });
+  if (el) el.classList.add('active');
+  document.getElementById('page-title').textContent = el ? el.textContent.trim() : id;
+  if (id === 'dashboard') renderDash();
+  if (id === 'rubros') renderRubros();
+  if (id === 'categorias') renderCats();
+  if (id === 'productos') renderTabla();
+}
+
+/* ═══════════════════════════════════════════════════
+   DASHBOARD
+   ═══════════════════════════════════════════════════ */
+function renderDash() {
+  var tot  = cfg.productos.length;
+  var act  = cfg.productos.filter(function(p) { return p.activo; }).length;
+  var dest = cfg.productos.filter(function(p) { return p.activo && p.destacado; }).length;
+  var cats = Object.keys(cfg.categorias).length;
+
+  /* Tarjetas de stats — valores son números internos, no datos de usuario */
+  document.getElementById('dash-cards').innerHTML = [
+    { v:tot,  l:'Total productos',   i:'bi-box-seam-fill',    bg:'#fef3e2', c:'#e8a020' },
+    { v:act,  l:'Productos activos', i:'bi-check-circle-fill',bg:'#e8f8e8', c:'#2e7d32' },
+    { v:dest, l:'Destacados',        i:'bi-star-fill',        bg:'#fff3cd', c:'#d4a017' },
+    { v:cats, l:'Categorías',        i:'bi-tags-fill',        bg:'#e8f4fd', c:'#1a6fa0' }
+  ].map(function(s) {
+    /* bg/c/i son constantes definidas arriba — seguros; v/l son valores internos */
+    return '<div class="col-6 col-md-3"><div class="smi">' +
+      '<div class="smi-ic" style="background:' + s.bg + '"><i class="bi ' + s.i + '" aria-hidden="true" style="color:' + s.c + '"></i></div>' +
+      '<div><div class="val">' + s.v + '</div><div class="lbl">' + esc(s.l) + '</div></div>' +
+      '</div></div>';
+  }).join('');
+
+  /* Tabla de destacados — datos vienen de cfg, se escapan */
+  var dests = cfg.productos.filter(function(p) { return p.activo && p.destacado; });
+  var tbodyHtml = '<thead><tr><th>Img</th><th>Nombre</th><th>Precio</th></tr></thead><tbody>';
+  for (var i = 0; i < dests.length; i++) {
+    var p = dests[i];
+    tbodyHtml +=
+      '<tr>' +
+      '<td><img src="' + esc(p.imagen) + '" class="pthumb" alt="' + esc(p.nombre) + '"' +
+      ' onerror="this.src=\'https://placehold.co/46x46\'"></td>' +
+      '<td>' + esc(p.nombre) + '</td>' +
+      '<td>' + esc(formatearPrecio(p.precio)) + '</td>' +
+      '</tr>';
+  }
+  tbodyHtml += '</tbody>';
+  document.getElementById('dash-dest').innerHTML = tbodyHtml;
+
+  /* Resumen de config — construido con DOM para valores de usuario */
+  var ul = document.getElementById('dash-cfg');
+  ul.innerHTML = '';
+  var listEl = document.createElement('ul');
+  listEl.className = 'list-unstyled mb-0';
+  listEl.style.fontSize = '.86rem';
+
+  var items = [
+    { icon: 'bi-diagram-3',  label: 'Rubros',    val: String((cfg.rubros || []).length) },
+    { icon: 'bi-building',   label: 'Empresa',   val: cfg.empresa.nombre },
+    { icon: 'bi-geo-alt',    label: 'Dirección', val: cfg.contacto.direccion },
+    { icon: 'bi-telephone',  label: 'Teléfono',  val: cfg.contacto.telefono },
+    { icon: 'bi-whatsapp',   label: 'WhatsApp',  val: cfg.contacto.whatsapp },
+    { icon: 'bi-envelope',   label: 'Email',     val: cfg.contacto.email },
+    { icon: 'bi-clock',      label: 'Horario',   val: cfg.horarios.semana.dias + ' ' + cfg.horarios.semana.apertura + '–' + cfg.horarios.semana.cierre + ' | ' + (cfg.horarios.domingo ? cfg.horarios.domingo.dias + ' ' + cfg.horarios.domingo.apertura + '–' + cfg.horarios.domingo.cierre : '') }
+  ];
+
+  items.forEach(function(item) {
+    var li = document.createElement('li');
+    li.className = 'mb-2';
+    var ico = document.createElement('i');
+    ico.className = 'bi ' + item.icon + ' me-2 text-warning';
+    ico.setAttribute('aria-hidden', 'true');
+    li.appendChild(ico);
+    var strong = document.createElement('strong');
+    strong.textContent = item.label + ': ';
+    li.appendChild(strong);
+    li.appendChild(document.createTextNode(item.val || ''));
+    listEl.appendChild(li);
+  });
+  ul.appendChild(listEl);
+}
+
+/* ═══════════════════════════════════════════════════
+   TABLA PRODUCTOS
+   ═══════════════════════════════════════════════════ */
+function renderTabla() {
+  var q   = (document.getElementById('buscar').value || '').toLowerCase();
+  var cat = document.getElementById('filtCat').value;
+  var lst = cfg.productos.filter(function(p) {
+    var mq  = !q   || p.nombre.toLowerCase().indexOf(q) >= 0 || (p.descripcion||'').toLowerCase().indexOf(q) >= 0;
+    var mc  = !cat || p.categoria === cat;
+    return mq && mc;
+  });
+
+  if (!lst.length) {
+    document.getElementById('tbody-prod').innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Sin resultados.</td></tr>';
+    return;
+  }
+
+  /* id de producto solo se usa en atributo onclick con esc() */
+  var html = '';
+  for (var i = 0; i < lst.length; i++) {
+    var p = lst[i];
+    var c = cfg.categorias[p.categoria] || { label: p.categoria, bg:'#eee', color:'#333' };
+    /* Los colores bg/color vienen de categorias que fueron validadas por el servidor (hex) */
+    html +=
+      '<tr>' +
+      '<td><img src="' + esc(p.imagen) + '" class="pthumb" alt="' + esc(p.nombre) + '"' +
+      ' onerror="this.src=\'https://placehold.co/46x46\'"></td>' +
+      '<td><strong style="font-size:.88rem">' + esc(p.nombre) + '</strong>' +
+      '<div class="text-muted" style="font-size:.75rem">' + esc((p.descripcion||'').substring(0,55)) + '…</div></td>' +
+      '<td><span class="bcat" style="background:' + esc(c.bg) + ';color:' + esc(c.color) + '">' + esc(c.label) + '</span>' +
+      '<div class="text-muted" style="font-size:.72rem;margin-top:.2rem">' + esc(p.rubro_nombre || c.rubro_nombre || '') + '</div></td>' +
+      '<td><strong>' + esc(textoPrecioAdmin(p)) + '</strong></td>' +
+      '<td><button class="bact ' + (p.destacado ? 'b-st' : 'b-st off') + '"' +
+      ' onclick="toggleDest(' + Number(p.id) + ')"' +
+      ' aria-label="' + (p.destacado ? 'Quitar destacado' : 'Marcar destacado') + '">' +
+      '<i class="bi bi-star' + (p.destacado ? '-fill' : '') + '" aria-hidden="true"></i></button></td>' +
+      '<td><span class="badge ' + (p.activo ? 'bg-success' : 'bg-secondary') + '" style="font-size:.72rem">' +
+      (p.activo ? 'Activo' : 'Inactivo') + '</span></td>' +
+      '<td><div class="d-flex gap-1">' +
+      '<button class="bact b-ed" aria-label="Editar ' + esc(p.nombre) + '"' +
+      ' onclick="abrirModal(' + Number(p.id) + ')"><i class="bi bi-pencil-fill" aria-hidden="true"></i></button>' +
+      '<button class="bact ' + (p.activo ? 'b-st' : 'b-st off') + '" aria-label="' + (p.activo ? 'Desactivar ' : 'Activar ') + esc(p.nombre) + '"' +
+      ' onclick="toggleActivoProd(' + Number(p.id) + ')"><i class="bi bi-' + (p.activo ? 'eye-slash' : 'eye') + '" aria-hidden="true"></i></button>' +
+      '</div></td></tr>';
+  }
+  document.getElementById('tbody-prod').innerHTML = html;
+}
+
+/* ═══════════════════════════════════════════════════
+   CATEGORÍAS
+   ═══════════════════════════════════════════════════ */
+function categoriasOrdenadas() {
+  return Object.keys(cfg.categorias || {}).map(function(k) {
+    return Object.assign({ slug: k }, cfg.categorias[k]);
+  }).sort(function(a, b) {
+    var ra = (a.rubro_nombre || '');
+    var rb = (b.rubro_nombre || '');
+    if (ra !== rb) return ra < rb ? -1 : 1;
+    return (a.orden || 0) - (b.orden || 0);
+  });
+}
+
+function renderCats() {
+  var lista = categoriasOrdenadas();
+  if (!lista.length) {
+    document.getElementById('lista-cats').innerHTML = '<div class="col-12 text-muted">Todavía no hay categorías. Crea una y asígnala a un rubro.</div>';
+    return;
+  }
+  var html = '';
+  lista.forEach(function(c) {
+    var n = cfg.productos.filter(function(p) { return p.categoria_id === c.id && p.activo; }).length;
+    html +=
+      '<div class="col-sm-6 col-md-4">' +
+      '<div style="background:' + esc(c.bg) + ';border-radius:11px;padding:1rem">' +
+      '<div style="display:flex;align-items:center;gap:.8rem">' +
+      '<div style="width:42px;height:42px;border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:' + esc(c.color) + '">' +
+      '<i class="bi ' + esc(c.icon) + '" aria-hidden="true"></i></div>' +
+      '<div style="flex:1"><strong style="font-size:.88rem;color:' + esc(c.color) + '">' + esc(c.label) + '</strong>' +
+      '<div style="font-size:.73rem;color:#888">Rubro: ' + esc(c.rubro_nombre || '—') + '</div>' +
+      '<div style="font-size:.73rem;color:#888">' + n + ' productos activos · orden ' + esc(c.orden || 0) + '</div></div></div>' +
+      '<div class="d-flex gap-1 mt-2">' +
+      '<span class="badge ' + (c.activo === false ? 'bg-secondary' : 'bg-success') + '" style="font-size:.7rem">' + (c.activo === false ? 'Inactiva' : 'Activa') + '</span>' +
+      '<button class="bact b-ed" aria-label="Editar ' + esc(c.label) + '" onclick="abrirModalCategoria(' + Number(c.id) + ')"><i class="bi bi-pencil-fill"></i></button>' +
+      '<button class="bact ' + (c.activo === false ? 'b-st off' : 'b-st') + '" aria-label="Cambiar estado de ' + esc(c.label) + '" onclick="toggleActivoCat(' + Number(c.id) + ')"><i class="bi bi-' + (c.activo === false ? 'eye' : 'eye-slash') + '"></i></button>' +
+      '</div></div></div>';
+  });
+  document.getElementById('lista-cats').innerHTML = html;
+}
+
+function poblarSelectCats() {
+  var opts = '';
+  categoriasOrdenadas().forEach(function(c) {
+    var marca = c.activo === false ? ' (inactiva)' : '';
+    opts += '<option value="' + esc(c.id) + '">' + esc((c.rubro_nombre || 'Sin rubro') + ' — ' + c.label + marca) + '</option>';
+  });
+  document.getElementById('m-cat').innerHTML = opts || '<option value="">No hay categorías</option>';
+}
+
+function poblarFiltro() {
+  var opts = '';
+  categoriasOrdenadas().forEach(function(c) {
+    opts += '<option value="' + esc(c.slug) + '">' + esc((c.rubro_nombre || '') + ' — ' + c.label) + '</option>';
+  });
+  document.getElementById('filtCat').innerHTML = '<option value="">Todas las categorías</option>' + opts;
+}
+
+function poblarSelectRubros(seleccionado) {
+  var sel = document.getElementById('mc-rubro');
+  var html = '<option value="">Selecciona un rubro</option>';
+  (cfg.rubros || []).slice().sort(function(a, b) { return (a.orden || 0) - (b.orden || 0); }).forEach(function(r) {
+    html += '<option value="' + esc(r.id) + '">' + esc(r.nombre) + (r.activo ? '' : ' (inactivo)') + '</option>';
+  });
+  sel.innerHTML = html;
+  if (seleccionado) sel.value = String(seleccionado);
+}
+
+/* ═══════════════════════════════════════════════════
+   MODAL PRODUCTO
+   ═══════════════════════════════════════════════════ */
+function categoriaPorId(id) {
+  var lista = categoriasOrdenadas();
+  for (var i = 0; i < lista.length; i++) if (Number(lista[i].id) === Number(id)) return lista[i];
+  return null;
+}
+
+function mostrarRubroProducto() {
+  var info = document.getElementById('m-rubro-info');
+  var cat = categoriaPorId(document.getElementById('m-cat').value);
+  info.textContent = cat ? ('Rubro: ' + (cat.rubro_nombre || '—')) : 'Elige una categoría. El producto queda asociado a su rubro.';
+}
+
+function abrirModal(id) {
+  document.getElementById('m-prv').classList.remove('show');
+  poblarSelectCats();
+  if (id) {
+    var p = cfg.productos.filter(function(x) { return Number(x.id) === Number(id); })[0];
+    if (!p) return;
+    document.getElementById('m-title').textContent   = 'Editar producto';
+    document.getElementById('m-id').value     = p.id;
+    document.getElementById('m-nombre').value = p.nombre;
+    document.getElementById('m-cat').value    = String(p.categoria_id || '');
+    document.getElementById('m-precio').value = typeof p.precio === 'number' ? p.precio : '';
+    document.getElementById('m-moneda').value = p.moneda || 'PYG';
+    document.getElementById('m-mostrar').value = p.mostrar_precio ? 'true' : 'false';
+    document.getElementById('m-orden').value  = p.orden || 0;
+    document.getElementById('m-icono').value  = p.icono || '';
+    document.getElementById('m-desc').value   = p.descripcion || '';
+    document.getElementById('m-img').value    = p.imagen || '';
+    document.getElementById('m-dest').value   = String(!!p.destacado);
+    document.getElementById('m-activo').value = String(!!p.activo);
+    if (p.imagen) { document.getElementById('m-prv').src = p.imagen; document.getElementById('m-prv').classList.add('show'); }
+  } else {
+    document.getElementById('m-title').textContent = 'Nuevo producto';
+    document.getElementById('m-id').value = '';
+    ['m-nombre','m-desc','m-img'].forEach(function(i) { document.getElementById(i).value = ''; });
+    document.getElementById('m-precio').value  = '';
+    document.getElementById('m-moneda').value  = 'PYG';
+    document.getElementById('m-mostrar').value = 'false';
+    document.getElementById('m-orden').value   = '0';
+    document.getElementById('m-icono').value   = '';
+    document.getElementById('m-dest').value    = 'false';
+    document.getElementById('m-activo').value  = 'true';
+    document.getElementById('m-cat').selectedIndex = 0;
+  }
+  mostrarRubroProducto();
+  modalBS.show();
+}
+
+function prvProd(url) {
+  var img = document.getElementById('m-prv');
+  if (url) { img.src = url; img.classList.add('show'); } else { img.classList.remove('show'); }
+}
+
+function productoLocalDesdeApi(row) {
+  var precio = row.precio == null || row.precio === '' ? null : Number(row.precio);
+  return {
+    id: row.id,
+    nombre: row.nombre,
+    descripcion: row.descripcion || '',
+    categoria: row.categoria_slug || row.categoria || '',
+    categoria_id: row.categoria_id,
+    rubro_nombre: row.rubro_nombre || '',
+    rubro_slug: row.rubro_slug || '',
+    precio: Number.isFinite(precio) ? precio : null,
+    moneda: String(row.moneda || 'PYG').trim(),
+    mostrar_precio: !!row.mostrar_precio,
+    imagen: row.imagen_url || row.imagen || '',
+    icono: row.icono || '',
+    destacado: !!row.destacado,
+    activo: !!row.activo,
+    orden: row.orden || 0
+  };
+}
+
+function aplicarProducto(row) {
+  var p = productoLocalDesdeApi(row);
+  var idx = cfg.productos.findIndex(function(x) { return Number(x.id) === Number(p.id); });
+  if (idx >= 0) cfg.productos[idx] = p;
+  else cfg.productos.push(p);
+  renderTabla();
+  renderCats();
+  renderDash();
+}
+
+function saveProd() {
+  var nombre = document.getElementById('m-nombre').value.trim();
+  var precioTexto = document.getElementById('m-precio').value.trim();
+  var precio = precioTexto === '' ? null : Number(precioTexto);
+  var categoriaId = Number(document.getElementById('m-cat').value);
+  var mostrar = document.getElementById('m-mostrar').value === 'true';
+  var moneda = (document.getElementById('m-moneda').value || 'PYG').trim().toUpperCase();
+  if (!nombre) { toast('El nombre es obligatorio.', 'warn'); return; }
+  if (!categoriaId) { toast('Elige una categoría. Un producto no puede guardarse sin categoría.', 'warn'); return; }
+  if (precio !== null && (!Number.isFinite(precio) || precio < 0)) { toast('Ingresa un precio válido o déjalo vacío.', 'warn'); return; }
+  if (!/^[A-Z]{3}$/.test(moneda)) { toast('La moneda debe ser un código de 3 letras, por ejemplo PYG.', 'warn'); return; }
+  if (mostrar && precio === null) { toast('Para mostrar el precio primero indica el importe.', 'warn'); return; }
+  var icono = document.getElementById('m-icono').value.trim();
+  if (icono && !/^bi-[a-z0-9-]{1,60}$/.test(icono)) { toast('El icono debe ser una clase de Bootstrap Icons, por ejemplo bi-bank2.', 'warn'); return; }
+
+  var idEdit = document.getElementById('m-id').value;
+  var data = {
+    categoria_id: categoriaId,
+    nombre: nombre,
+    descripcion: document.getElementById('m-desc').value.trim(),
+    precio: precio,
+    moneda: moneda,
+    mostrar_precio: mostrar,
+    imagen_url: document.getElementById('m-img').value.trim(),
+    icono: icono,
+    destacado: document.getElementById('m-dest').value === 'true',
+    activo: document.getElementById('m-activo').value === 'true',
+    orden: Number(document.getElementById('m-orden').value) || 0
+  };
+
+  var req = idEdit
+    ? api('PUT', '/api/productos/' + idEdit, data)
+    : api('POST', '/api/productos', data);
+  req.then(function(r) {
+    if (r.status === 401) { toast('Sesión expirada. Vuelve a iniciar sesión.', 'warn'); mostrarLogin(); return; }
+    if (r.status !== 200 && r.status !== 201) { toast(r.data.error || 'No se pudo guardar el producto.', 'warn'); return; }
+    aplicarProducto(r.data);
+    modalBS.hide();
+    toast(idEdit ? 'Producto actualizado.' : 'Producto guardado.');
+  }).catch(function() { toast('No se pudo comunicar con el servidor.', 'warn'); });
+}
+
+function toggleActivoProd(id) {
+  var p = cfg.productos.filter(function(x) { return Number(x.id) === Number(id); })[0];
+  if (!p) return;
+  var nuevo = !p.activo;
+  if (!nuevo && !confirm('¿Desactivar este producto? Dejará de publicarse y podrás reactivarlo después.')) return;
+  api('PATCH', '/api/productos/' + id + '/toggle', { activo: nuevo }).then(function(r) {
+    if (r.status === 401) { toast('Sesión expirada. Vuelve a iniciar sesión.', 'warn'); mostrarLogin(); return; }
+    if (r.status !== 200) { toast(r.data.error || 'No se pudo cambiar el estado.', 'warn'); return; }
+    p.activo = !!r.data.activo;
+    renderTabla(); renderCats(); renderDash();
+    toast(p.activo ? 'Producto activado.' : 'Producto desactivado. Sigue guardado.');
+  }).catch(function() { toast('No se pudo comunicar con el servidor.', 'warn'); });
+}
+
+function toggleDest(id) {
+  var p = cfg.productos.filter(function(x) { return Number(x.id) === Number(id); })[0];
+  if (!p) return;
+  var data = {
+    categoria_id: p.categoria_id,
+    nombre: p.nombre,
+    descripcion: p.descripcion || '',
+    precio: p.precio,
+    moneda: p.moneda || 'PYG',
+    mostrar_precio: !!p.mostrar_precio,
+    imagen_url: p.imagen || '',
+    icono: p.icono || '',
+    destacado: !p.destacado,
+    activo: !!p.activo,
+    orden: p.orden || 0
+  };
+  api('PUT', '/api/productos/' + id, data).then(function(r) {
+    if (r.status === 401) { toast('Sesión expirada. Vuelve a iniciar sesión.', 'warn'); mostrarLogin(); return; }
+    if (r.status !== 200) { toast(r.data.error || 'No se pudo actualizar el destacado.', 'warn'); return; }
+    aplicarProducto(r.data);
+    toast(r.data.destacado ? 'Marcado como destacado.' : 'Quitado de destacados.');
+  }).catch(function() { toast('No se pudo comunicar con el servidor.', 'warn'); });
+}
+
+/* ═══════════════════════════════════════════════════
+   FORMULARIOS DE CONFIGURACIÓN
+   ═══════════════════════════════════════════════════ */
+function renderRubros() {
+  var body = document.getElementById('tbody-rubros');
+  var lista = (cfg.rubros || []).slice().sort(function(a, b) { return (a.orden || 0) - (b.orden || 0) || a.id - b.id; });
+  if (!lista.length) {
+    body.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">Todavía no hay rubros.</td></tr>';
+    return;
+  }
+  body.innerHTML = lista.map(function(r) {
+    return '<tr>' +
+      '<td>' + esc(r.orden || 0) + '</td>' +
+      '<td><strong>' + esc(r.nombre) + '</strong>' +
+      (r.descripcion ? '<div class="text-muted" style="font-size:.75rem">' + esc(r.descripcion) + '</div>' : '') + '</td>' +
+      '<td><code>' + esc(r.slug) + '</code></td>' +
+      '<td><span class="badge ' + (r.activo ? 'bg-success' : 'bg-secondary') + '" style="font-size:.72rem">' + (r.activo ? 'Activo' : 'Inactivo') + '</span></td>' +
+      '<td><div class="d-flex gap-1">' +
+      '<button class="bact b-ed" aria-label="Editar ' + esc(r.nombre) + '" onclick="abrirModalRubro(' + Number(r.id) + ')"><i class="bi bi-pencil-fill"></i></button>' +
+      '<button class="bact ' + (r.activo ? 'b-st' : 'b-st off') + '" aria-label="' + (r.activo ? 'Desactivar ' : 'Activar ') + esc(r.nombre) + '" onclick="toggleActivoRubro(' + Number(r.id) + ')"><i class="bi bi-' + (r.activo ? 'eye-slash' : 'eye') + '"></i></button>' +
+      '</div></td></tr>';
+  }).join('');
+}
+
+function abrirModalRubro(id) {
+  var r = id ? (cfg.rubros || []).filter(function(x) { return Number(x.id) === Number(id); })[0] : null;
+  document.getElementById('mr-title').textContent = r ? 'Editar rubro' : 'Nuevo rubro';
+  document.getElementById('mr-id').value = r ? r.id : '';
+  document.getElementById('mr-nombre').value = r ? r.nombre : '';
+  document.getElementById('mr-slug').value = r ? r.slug : '';
+  document.getElementById('mr-desc').value = r ? (r.descripcion || '') : '';
+  document.getElementById('mr-icono').value = r ? (r.icono || 'bi-tag') : 'bi-tag';
+  document.getElementById('mr-color').value = r ? (r.color || '#1a3a5c') : '#1a3a5c';
+  document.getElementById('mr-bg').value = r ? (r.bg || '#e8edf4') : '#e8edf4';
+  document.getElementById('mr-orden').value = r ? (r.orden || 0) : ((cfg.rubros || []).length + 1);
+  document.getElementById('mr-activo').value = r ? String(!!r.activo) : 'true';
+  modalRubro.show();
+}
+
+function saveRubro() {
+  var nombre = document.getElementById('mr-nombre').value.trim();
+  var slug = slugify(document.getElementById('mr-slug').value.trim() || nombre);
+  document.getElementById('mr-slug').value = slug;
+  if (!nombre) { toast('El nombre del rubro es obligatorio.', 'warn'); return; }
+  if (!slug) { toast('El identificador del rubro es obligatorio.', 'warn'); return; }
+  var idEdit = document.getElementById('mr-id').value;
+  var data = {
+    nombre: nombre,
+    slug: slug,
+    descripcion: document.getElementById('mr-desc').value.trim(),
+    icono: document.getElementById('mr-icono').value.trim() || 'bi-tag',
+    color: document.getElementById('mr-color').value.trim(),
+    bg: document.getElementById('mr-bg').value.trim(),
+    orden: Number(document.getElementById('mr-orden').value) || 0,
+    activo: document.getElementById('mr-activo').value === 'true'
+  };
+  var req = idEdit ? api('PUT', '/api/rubros/' + idEdit, data) : api('POST', '/api/rubros', data);
+  req.then(function(r) {
+    if (r.status === 401) { toast('Sesión expirada. Vuelve a iniciar sesión.', 'warn'); mostrarLogin(); return; }
+    if (r.status !== 200 && r.status !== 201) { toast(r.data.error || 'No se pudo guardar el rubro.', 'warn'); return; }
+    var idx = (cfg.rubros || []).findIndex(function(x) { return Number(x.id) === Number(r.data.id); });
+    if (idx >= 0) cfg.rubros[idx] = r.data; else cfg.rubros.push(r.data);
+    renderRubros(); renderCats(); poblarSelectCats(); poblarFiltro(); renderDash();
+    modalRubro.hide();
+    toast(idEdit ? 'Rubro actualizado.' : 'Rubro guardado.');
+  }).catch(function() { toast('No se pudo comunicar con el servidor.', 'warn'); });
+}
+
+function toggleActivoRubro(id) {
+  var r = (cfg.rubros || []).filter(function(x) { return Number(x.id) === Number(id); })[0];
+  if (!r) return;
+  var nuevo = !r.activo;
+  if (!nuevo && !confirm('¿Desactivar este rubro? Su sección, categorías y productos dejarán de mostrarse en la página. Podrás reactivarlo después.')) return;
+  api('PATCH', '/api/rubros/' + id + '/toggle', { activo: nuevo }).then(function(res) {
+    if (res.status === 401) { toast('Sesión expirada. Vuelve a iniciar sesión.', 'warn'); mostrarLogin(); return; }
+    if (res.status !== 200) { toast(res.data.error || 'No se pudo cambiar el estado del rubro.', 'warn'); return; }
+    r.activo = !!res.data.activo;
+    renderRubros(); renderDash();
+    toast(r.activo ? 'Rubro activado. Su sección vuelve a publicarse.' : 'Rubro desactivado. La sección quedó oculta.');
+  }).catch(function() { toast('No se pudo comunicar con el servidor.', 'warn'); });
+}
+
+function abrirModalCategoria(id) {
+  var c = null;
+  if (id) c = categoriasOrdenadas().filter(function(x) { return Number(x.id) === Number(id); })[0];
+  if (!(cfg.rubros || []).length) { toast('Primero crea un rubro. Una categoría no puede existir sin rubro.', 'warn'); return; }
+  poblarSelectRubros(c ? c.rubro_id : '');
+  document.getElementById('mc-title').textContent = c ? 'Editar categoría' : 'Nueva categoría';
+  document.getElementById('mc-id').value = c ? c.id : '';
+  document.getElementById('mc-slug-prev').value = c ? c.slug : '';
+  document.getElementById('mc-nombre').value = c ? c.label : '';
+  document.getElementById('mc-slug').value = c ? c.slug : '';
+  document.getElementById('mc-desc').value = c ? (c.descripcion || '') : '';
+  document.getElementById('mc-icono').value = c ? (c.icon || 'bi-tag') : 'bi-tag';
+  document.getElementById('mc-color').value = c ? (c.color || '#1a3a5c') : '#1a3a5c';
+  document.getElementById('mc-bg').value = c ? (c.bg || '#e8edf4') : '#e8edf4';
+  document.getElementById('mc-orden').value = c ? (c.orden || 0) : 0;
+  document.getElementById('mc-activo').value = c ? String(c.activo !== false) : 'true';
+  modalCat.show();
+}
+
+function aplicarCategoria(row, slugPrevio) {
+  var slug = row.slug;
+  if (slugPrevio && slugPrevio !== slug) delete cfg.categorias[slugPrevio];
+  cfg.categorias[slug] = {
+    id: row.id,
+    label: row.nombre,
+    icon: row.icono || 'bi-tag',
+    color: row.color || '#1a3a5c',
+    bg: row.bg || '#e8edf4',
+    descripcion: row.descripcion || '',
+    rubro_id: row.rubro_id,
+    rubro_slug: row.rubro_slug || '',
+    rubro_nombre: row.rubro_nombre || '',
+    activo: !!row.activo,
+    orden: row.orden || 0
+  };
+  cfg.productos.forEach(function(p) {
+    if (Number(p.categoria_id) === Number(row.id)) {
+      p.categoria = slug;
+      p.rubro_nombre = row.rubro_nombre || p.rubro_nombre;
+      p.rubro_slug = row.rubro_slug || p.rubro_slug;
+    }
+  });
+  renderCats(); poblarSelectCats(); poblarFiltro(); renderTabla(); renderDash();
+}
+
+function saveCategoria() {
+  var nombre = document.getElementById('mc-nombre').value.trim();
+  var slug = slugify(document.getElementById('mc-slug').value.trim() || nombre);
+  var rubroId = Number(document.getElementById('mc-rubro').value);
+  document.getElementById('mc-slug').value = slug;
+  if (!rubroId) { toast('Elige el rubro. Una categoría no puede guardarse sin rubro.', 'warn'); return; }
+  if (!nombre) { toast('El nombre de la categoría es obligatorio.', 'warn'); return; }
+  if (!slug) { toast('El identificador de la categoría es obligatorio.', 'warn'); return; }
+  var idEdit = document.getElementById('mc-id').value;
+  var data = {
+    rubro_id: rubroId,
+    nombre: nombre,
+    slug: slug,
+    descripcion: document.getElementById('mc-desc').value.trim(),
+    icono: document.getElementById('mc-icono').value.trim() || 'bi-tag',
+    color: document.getElementById('mc-color').value.trim(),
+    bg: document.getElementById('mc-bg').value.trim(),
+    orden: Number(document.getElementById('mc-orden').value) || 0,
+    activo: document.getElementById('mc-activo').value === 'true'
+  };
+  var req = idEdit ? api('PUT', '/api/categorias/' + idEdit, data) : api('POST', '/api/categorias', data);
+  req.then(function(r) {
+    if (r.status === 401) { toast('Sesión expirada. Vuelve a iniciar sesión.', 'warn'); mostrarLogin(); return; }
+    if (r.status !== 200 && r.status !== 201) { toast(r.data.error || 'No se pudo guardar la categoría.', 'warn'); return; }
+    aplicarCategoria(r.data, document.getElementById('mc-slug-prev').value);
+    modalCat.hide();
+    toast(idEdit ? 'Categoría actualizada.' : 'Categoría guardada.');
+  }).catch(function() { toast('No se pudo comunicar con el servidor.', 'warn'); });
+}
+
+function toggleActivoCat(id) {
+  var c = categoriasOrdenadas().filter(function(x) { return Number(x.id) === Number(id); })[0];
+  if (!c) return;
+  var nuevo = c.activo === false;
+  if (!nuevo && !confirm('¿Desactivar esta categoría? Sus productos dejarán de publicarse. Podrás reactivarla después.')) return;
+  api('PATCH', '/api/categorias/' + id + '/toggle', { activo: nuevo }).then(function(r) {
+    if (r.status === 401) { toast('Sesión expirada. Vuelve a iniciar sesión.', 'warn'); mostrarLogin(); return; }
+    if (r.status !== 200) { toast(r.data.error || 'No se pudo cambiar el estado.', 'warn'); return; }
+    if (cfg.categorias[c.slug]) cfg.categorias[c.slug].activo = !!r.data.activo;
+    renderCats(); poblarSelectCats();
+    toast(r.data.activo ? 'Categoría activada.' : 'Categoría desactivada. Sus productos quedan ocultos.');
+  }).catch(function() { toast('No se pudo comunicar con el servidor.', 'warn'); });
+}
+
+function cargarForms() {
+  document.getElementById('e-nombre').value = cfg.empresa.nombre;
+  document.getElementById('e-razon').value  = cfg.empresa.razon_social || '';
+  document.getElementById('e-ruc').value    = cfg.empresa.ruc || '';
+  document.getElementById('e-fund').value   = cfg.empresa.fundacion;
+  document.getElementById('e-slogan').value = cfg.empresa.slogan;
+  document.getElementById('e-desc').value   = cfg.empresa.descripcion;
+  document.getElementById('e-icon').value   = cfg.empresa.logo_icon;
+  document.getElementById('prev-icon').className = 'bi ' + cfg.empresa.logo_icon;
+
+  document.getElementById('c-dir').value   = cfg.contacto.direccion;
+  document.getElementById('c-tel').value   = cfg.contacto.telefono;
+  document.getElementById('c-wa').value    = cfg.contacto.whatsapp;
+  document.getElementById('c-email').value = cfg.contacto.email;
+
+  document.getElementById('h-sd').value = cfg.horarios.semana.dias;
+  document.getElementById('h-sa').value = cfg.horarios.semana.apertura;
+  document.getElementById('h-sc').value = cfg.horarios.semana.cierre;
+  document.getElementById('h-dd').value = cfg.horarios.domingo.dias;
+  document.getElementById('h-da').value = cfg.horarios.domingo.apertura;
+  document.getElementById('h-dc').value = cfg.horarios.domingo.cierre;
+
+  document.getElementById('r-fb').value = cfg.contacto.facebook || '';
+  document.getElementById('r-ig').value = cfg.contacto.instagram || '';
+  document.getElementById('r-tt').value = cfg.contacto.tiktok || '';
+
+  document.getElementById('hero-badge').value  = cfg.hero.badge;
+  document.getElementById('hero-titulo').value = cfg.hero.titulo;
+  document.getElementById('hero-desc').value   = cfg.hero.descripcion;
+  document.getElementById('hero-img').value    = cfg.hero.imagen_url;
+
+  /* Estadísticas — construye campos de formulario; value se asigna por propiedad, no innerHTML */
+  var statsFlds = document.getElementById('stats-flds');
+  statsFlds.innerHTML = '';
+  cfg.estadisticas.forEach(function(s, i) {
+    var wrapper = document.createElement('div');
+    wrapper.className = 'col-sm-6 col-lg-3';
+    wrapper.innerHTML =
+      '<div style="background:#fafbfc;border-radius:10px;padding:.9rem">' +
+      '<label class="form-label" for="st-n-' + i + '">Número / Valor</label>' +
+      '<input class="form-control mb-2" id="st-n-' + i + '">' +
+      '<label class="form-label" for="st-l-' + i + '">Etiqueta</label>' +
+      '<input class="form-control" id="st-l-' + i + '">' +
+      '</div>';
+    statsFlds.appendChild(wrapper);
+    document.getElementById('st-n-' + i).value = s.numero || '';
+    document.getElementById('st-l-' + i).value = s.label  || '';
+  });
+
+  /* Testimonios — value asignado por propiedad */
+  var testiFlds = document.getElementById('testi-flds');
+  testiFlds.innerHTML = '';
+  cfg.testimonios.forEach(function(t, i) {
+    var div = document.createElement('div');
+    div.className = 'border rounded-3 p-3 mb-3';
+    div.innerHTML =
+      '<div class="row g-2">' +
+      '<div class="col-md-4"><label class="form-label" for="ts-n-' + i + '">Nombre</label>' +
+      '<input class="form-control" id="ts-n-' + i + '"></div>' +
+      '<div class="col-md-4"><label class="form-label" for="ts-r-' + i + '">Rol</label>' +
+      '<input class="form-control" id="ts-r-' + i + '"></div>' +
+      '<div class="col-md-2"><label class="form-label" for="ts-i-' + i + '">Iniciales</label>' +
+      '<input class="form-control" id="ts-i-' + i + '" maxlength="4"></div>' +
+      '<div class="col-md-2"><label class="form-label" for="ts-s-' + i + '">⭐ (1-5)</label>' +
+      '<input class="form-control" type="number" min="1" max="5" step="0.5" id="ts-s-' + i + '"></div>' +
+      '<div class="col-md-4"><label class="form-label" for="ts-a-' + i + '">Estado</label>' +
+      '<select class="form-select" id="ts-a-' + i + '"><option value="true">Activo</option><option value="false">Inactivo</option></select></div>' +
+      '<div class="col-12"><label class="form-label" for="ts-t-' + i + '">Testimonio</label>' +
+      '<textarea class="form-control" id="ts-t-' + i + '" rows="2"></textarea></div>' +
+      '</div>';
+    testiFlds.appendChild(div);
+    document.getElementById('ts-n-' + i).value = t.nombre    || '';
+    document.getElementById('ts-r-' + i).value = t.rol       || '';
+    document.getElementById('ts-i-' + i).value = t.iniciales || '';
+    document.getElementById('ts-s-' + i).value = t.estrellas != null ? t.estrellas : '';
+    document.getElementById('ts-a-' + i).value = t.activo === false ? 'false' : 'true';
+    document.getElementById('ts-t-' + i).value = t.texto     || '';
+  });
+}
+
+function prvHero(url) {
+  var img = document.getElementById('hero-prv');
+  if (url) { img.src = url; img.classList.add('show'); } else { img.classList.remove('show'); }
+}
+
+/* ═══════════════════════════════════════════════════
+   GUARDAR
+   ═══════════════════════════════════════════════════ */
+function leer(id) { return document.getElementById(id).value.trim(); }
+
+function guardar() {
+  cfg.empresa.nombre      = leer('e-nombre');
+  cfg.empresa.razon_social = leer('e-razon');
+  cfg.empresa.ruc         = leer('e-ruc');
+  cfg.empresa.fundacion   = parseInt(leer('e-fund')) || cfg.empresa.fundacion;
+  cfg.empresa.slogan      = leer('e-slogan');
+  cfg.empresa.descripcion = leer('e-desc');
+  cfg.empresa.logo_icon   = leer('e-icon');
+
+  cfg.contacto.direccion  = leer('c-dir');
+  cfg.contacto.telefono   = leer('c-tel');
+  cfg.contacto.whatsapp   = leer('c-wa');
+  cfg.contacto.email      = leer('c-email');
+  cfg.contacto.facebook   = leer('r-fb');
+  cfg.contacto.instagram  = leer('r-ig');
+  cfg.contacto.tiktok     = leer('r-tt');
+
+  cfg.horarios.semana.dias      = leer('h-sd');
+  cfg.horarios.semana.apertura  = leer('h-sa');
+  cfg.horarios.semana.cierre    = leer('h-sc');
+  cfg.horarios.domingo.dias     = leer('h-dd');
+  cfg.horarios.domingo.apertura = leer('h-da');
+  cfg.horarios.domingo.cierre   = leer('h-dc');
+
+  cfg.hero.badge       = leer('hero-badge');
+  cfg.hero.titulo      = leer('hero-titulo');
+  cfg.hero.descripcion = leer('hero-desc');
+  cfg.hero.imagen_url  = leer('hero-img');
+
+  cfg.estadisticas = cfg.estadisticas.map(function(_, i) {
+    return { numero: leer('st-n-' + i), label: leer('st-l-' + i) };
+  });
+
+  cfg.testimonios = cfg.testimonios.map(function(_, i) {
+    return {
+      nombre:    leer('ts-n-' + i),
+      rol:       leer('ts-r-' + i),
+      iniciales: leer('ts-i-' + i),
+      estrellas: parseFloat(document.getElementById('ts-s-' + i).value) || 5,
+      texto:     document.getElementById('ts-t-' + i).value.trim(),
+      activo:    document.getElementById('ts-a-' + i).value !== 'false'
+    };
+  });
+
+  fetch('/config', {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify(cfg)
+  })
+  .then(function(r) { return r.json().then(function(d) { return { status: r.status, data: d }; }); })
+  .then(function(r) {
+    if (r.status === 401) {
+      toast('Sesión expirada. Vuelve a iniciar sesión.', 'warn');
+      mostrarLogin(); return;
+    }
+    if (r.status === 200 && r.data.ok) {
+      toast('✓ Cambios guardados. Abriendo landing page…');
+      setTimeout(function() { window.open('/', '_blank', 'noopener,noreferrer'); }, 800);
+    } else {
+      toast('Error: ' + (r.data.error || 'desconocido'), 'warn');
+    }
+  })
+  .catch(function() {
+    toast('No se pudo conectar al servidor.', 'warn');
+  });
+
+  renderDash();
+}
+
+/* ── Restablecer ── */
+function resetear() {
+  if (!confirm('¿Descartar los cambios sin guardar y volver a leer lo que está en la base de datos?')) return;
+  fetch('/api/config-admin', { cache: 'no-store' })
+    .then(function(r) {
+      if (r.status === 401) { toast('Sesión expirada. Vuelve a iniciar sesión.', 'warn'); mostrarLogin(); return null; }
+      return r.ok ? r.json() : null;
+    })
+    .then(function(data) {
+      if (!data) { toast('No se pudo recargar la configuración.', 'warn'); return; }
+      arrancar(data);
+      toast('Se volvió a cargar la información guardada.');
+    })
+    .catch(function() { toast('No se pudo comunicar con el servidor.', 'warn'); });
+}
+
+/* ═══════════════════════════════════════════════════
+   TOAST
+   ═══════════════════════════════════════════════════ */
+function toast(msg, type) {
+  var el  = document.createElement('div');
+  el.className = 'tst' + (type === 'warn' ? ' warn' : '');
+  var ico = document.createElement('i');
+  ico.className = 'bi ' + (type === 'warn' ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill');
+  ico.setAttribute('aria-hidden', 'true');
+  el.appendChild(ico);
+  el.appendChild(document.createTextNode(' ' + (msg || '')));
+  document.getElementById('toast-wrap').appendChild(el);
+  setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 4000);
+}
+</script>
+
+</body>
+</html>

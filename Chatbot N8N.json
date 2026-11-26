@@ -1,0 +1,114 @@
+{
+  "name": "Chatbot N8N",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "mode": "webhook",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -480,
+        -208
+      ],
+      "id": "4ab4ea8b-74ee-4979-a694-1b0abd570612",
+      "name": "When chat message received",
+      "webhookId": "bbc28bdc-8c2c-4ed9-b4bc-f22b2fa0219f"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -208,
+        -128
+      ],
+      "id": "24c532af-7007-42c3-be49-57657a8b9daa",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -352,
+        80
+      ],
+      "id": "240b16f5-787c-4172-b817-d655d61ee624",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "dPUl9pTtYEBEEgG3",
+          "name": "FreeLLMApi"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 59
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        48,
+        48
+      ],
+      "id": "de206e5d-ce73-486d-a356-8df119017ac2",
+      "name": "Simple Memory"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "3ff80bae-bf94-43b5-92e0-b77bbdc648f6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e8c27175a7a2c99e0e8f8b54d3b7b9d6c03ac793fec4dbd664711073db158dd4"
+  },
+  "id": "pJb0oF4f0wHUJkaW",
+  "tags": []
+}

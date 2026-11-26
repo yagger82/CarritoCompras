@@ -1,0 +1,8 @@
+.env
+.env_back
+.env.*
+!.env.example
+node_modules/
+*.tmp
+*.pem
+credentials.json

@@ -1,0 +1,1852 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Librería & Ferretería San Antonio</title>
+
+  <!-- Bootstrap 5.3 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── Variables ── */
+    :root {
+      --primary:        #1a3a5c;   /* azul marino profundo */
+      --accent:         #e8a020;   /* dorado cálido — uso en fondos y botones */
+      --accent-dark:    #a86010;   /* dorado oscuro — uso en texto sobre fondo claro (contraste ≥4.5:1) */
+      --accent-text:    #7a4800;   /* dorado muy oscuro — texto sobre fondo blanco */
+      --accent2:        #c0392b;   /* rojo ladrillo        */
+      --light-bg:       #f8f5f0;   /* crema suave          */
+      --text-dark:      #1e1e1e;
+      --text-muted:     #6b6b6b;
+    }
+
+    /* ── Skip to content ── */
+    .skip-link {
+      position: absolute;
+      top: -100%;
+      left: 1rem;
+      background: var(--primary);
+      color: #fff;
+      padding: .5rem 1rem;
+      border-radius: 0 0 8px 8px;
+      font-size: .9rem;
+      font-weight: 600;
+      z-index: 9999;
+      text-decoration: none;
+      transition: top .15s;
+    }
+    .skip-link:focus { top: 0; }
+
+    /* ── Base ── */
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      color: var(--text-dark);
+      background: #fff;
+    }
+
+    h1, h2, h3, .display-font {
+      font-family: 'Playfair Display', serif;
+    }
+
+    /* ── Navbar ── */
+    .navbar {
+      background: var(--primary) !important;
+      box-shadow: 0 2px 12px rgba(0,0,0,.25);
+    }
+
+    .navbar-brand {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      color: var(--accent) !important;
+      letter-spacing: .5px;
+    }
+
+    .navbar-brand span {
+      color: #fff;
+    }
+
+    .nav-link {
+      color: rgba(255,255,255,.85) !important;
+      font-weight: 500;
+      font-size: .9rem;
+      transition: color .2s;
+    }
+
+    .nav-link:hover { color: var(--accent) !important; }
+
+    /* ── Hero ── */
+    .hero {
+      min-height: 100vh;
+      background:
+        linear-gradient(135deg, rgba(26,58,92,.88) 0%, rgba(26,58,92,.60) 60%, rgba(232,160,32,.35) 100%),
+        url('https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1600&q=80') center/cover no-repeat;
+      display: flex;
+      align-items: center;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      background: var(--accent);
+      color: var(--primary);   /* azul marino sobre dorado — contraste >7:1 */
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: .35rem 1rem;
+      border-radius: 50px;
+      margin-bottom: 1.2rem;
+    }
+
+    .hero-badge-year {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      letter-spacing: .04em;
+      border-radius: 6px;
+      padding: .08rem .42rem;
+      margin: 0 .35rem;
+      line-height: 1.35;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.5rem, 6vw, 4.2rem);
+      color: #fff;
+      line-height: 1.15;
+    }
+
+    .hero h1 span { color: var(--accent); }
+
+    .hero p {
+      color: rgba(255,255,255,.85);
+      font-size: 1.1rem;
+      max-width: 520px;
+    }
+
+    .btn-gold {
+      background: var(--accent);
+      color: var(--primary);   /* azul marino sobre dorado — contraste >7:1 */
+      border: none;
+      padding: .75rem 2rem;
+      border-radius: 50px;
+      font-weight: 700;
+      font-size: .95rem;
+      transition: background .25s, transform .2s;
+    }
+
+    .btn-gold:hover {
+      background: #c8891a;
+      color: var(--primary);
+      transform: translateY(-2px);
+    }
+
+    .btn-outline-light-custom {
+      border: 2px solid rgba(255,255,255,.7);
+      color: #fff;
+      padding: .73rem 1.8rem;
+      border-radius: 50px;
+      font-weight: 600;
+      font-size: .95rem;
+      background: transparent;
+      transition: all .25s;
+    }
+
+    .btn-outline-light-custom:hover {
+      background: rgba(255,255,255,.15);
+      border-color: #fff;
+    }
+
+    /* ── Stats bar ── */
+    .stats-bar {
+      background: var(--primary);
+      padding: 1.4rem 0;
+    }
+
+    .stat-item {
+      text-align: center;
+      border-right: 1px solid rgba(255,255,255,.15);
+    }
+
+    .stat-item:last-child { border-right: none; }
+
+    .stat-item .number {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      color: var(--accent);
+      font-weight: 900;
+    }
+
+    .stat-item .label {
+      font-size: .78rem;
+      color: rgba(255,255,255,.75);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* ── Section titles ── */
+    .section-tag {
+      font-size: .75rem;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--accent-text);  /* #7a4800 sobre blanco — contraste ~8:1 */
+    }
+
+    .section-title {
+      font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+      color: var(--primary);
+    }
+
+    .divider-gold {
+      width: 55px;
+      height: 4px;
+      background: var(--accent);   /* barra decorativa — no es texto */
+      border-radius: 2px;
+      margin: 1rem auto 0;
+    }
+
+    /* ── Products section ── */
+    .products-section { background: var(--light-bg); }
+
+    .product-card {
+      background: #fff;
+      border: none;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0,0,0,.07);
+      transition: transform .3s, box-shadow .3s;
+      height: 100%;
+    }
+
+    .product-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 12px 32px rgba(0,0,0,.13);
+    }
+
+    .product-card .icon-wrap {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      margin-bottom: 1rem;
+    }
+
+    .product-card .card-body { padding: 1.6rem; }
+
+    .product-card h5 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.15rem;
+      color: var(--primary);
+      margin-bottom: .5rem;
+    }
+
+    .product-card p {
+      font-size: .88rem;
+      color: var(--text-muted);
+      margin-bottom: 0;
+    }
+
+    .tag-pill {
+      display: inline-block;
+      font-size: .72rem;
+      font-weight: 600;
+      padding: .25rem .75rem;
+      border-radius: 50px;
+      margin-top: .8rem;
+    }
+
+    /* ── Featured products grid ── */
+    .featured-item {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .featured-item img {
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+      transition: transform .4s;
+    }
+
+    .featured-item:hover img { transform: scale(1.06); }
+
+    .featured-item .overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(26,58,92,.75) 0%, transparent 60%);
+      display: flex;
+      align-items: flex-end;
+      padding: 1.2rem;
+    }
+
+    .featured-item .overlay h6 {
+      color: #fff;
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem;
+      margin: 0;
+    }
+
+    .featured-item .overlay small {
+      color: var(--accent);
+      font-size: .78rem;
+    }
+
+    .price-card { height:100%; border:1px solid #e9edf2; border-radius:10px; background:#fff; padding:.65rem .75rem; box-shadow:none; }
+    .price-card h3 { color:var(--primary); font-size:.92rem; margin:.15rem 0 .2rem; line-height:1.25; }
+    .price-card p { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.3; margin-bottom:.25rem !important; }
+    .price-card .price-value { color:var(--primary); font-weight:800; font-size:1rem; }
+    .price-card .price-unset { color:#6c757d; font-weight:600; font-size:.85rem; }
+    .price-rubro { font-family:'Playfair Display',serif; color:var(--primary); font-size:1.02rem; margin:.35rem 0 0; }
+    .price-card .btn { margin-top:.3rem !important; padding:.15rem .55rem; }
+
+    /* ── Hardware section ── */
+    .hardware-section {
+      background: linear-gradient(135deg, var(--primary) 0%, #0f2540 100%);
+    }
+
+    .hardware-section .section-tag { color: var(--accent); }
+    .hardware-section .section-title { color: #fff; }
+    .hardware-section p { color: rgba(255,255,255,.8); }
+
+    .hw-card {
+      background: rgba(255,255,255,.07);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 14px;
+      padding: 1.5rem;
+      text-align: center;
+      transition: background .3s;
+    }
+
+    .hw-card:hover { background: rgba(255,255,255,.13); }
+
+    .hw-card i {
+      font-size: 2.2rem;
+      color: var(--accent);
+      margin-bottom: .8rem;
+    }
+
+    .hw-card p {
+      font-size: .85rem;
+      color: rgba(255,255,255,.75);
+      margin: 0;
+    }
+
+    .hw-card strong { color: #fff; }
+
+    /* ── Services ── */
+    .services-section { background: #fff; }
+
+    .service-card {
+      border-radius: 16px;
+      padding: 2rem 1.5rem;
+      text-align: center;
+      border: 2px solid #eee;
+      transition: border-color .3s, box-shadow .3s;
+      height: 100%;
+    }
+
+    .service-card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 8px 28px rgba(232,160,32,.15);
+    }
+
+    .service-card .icon-circle {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.9rem;
+      margin: 0 auto 1.2rem;
+    }
+
+    .service-card h5 {
+      font-family: 'Playfair Display', serif;
+      color: var(--primary);
+      font-size: 1.1rem;
+    }
+
+    .service-card p {
+      font-size: .86rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    /* ── Why us ── */
+    .why-section { background: var(--light-bg); }
+
+    .why-item { display: flex; gap: 1.1rem; align-items: flex-start; margin-bottom: 1.8rem; }
+
+    .why-item .icon-box {
+      flex-shrink: 0;
+      width: 50px;
+      height: 50px;
+      border-radius: 12px;
+      background: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      color: #fff;
+    }
+
+    .why-item h6 {
+      font-family: 'Playfair Display', serif;
+      color: var(--primary);
+      margin-bottom: .3rem;
+    }
+
+    .why-item p { font-size: .86rem; color: var(--text-muted); margin: 0; }
+
+    .why-image {
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,.18);
+    }
+
+    .why-image img { width: 100%; height: 100%; object-fit: cover; min-height: 420px; }
+
+    /* ── Testimonials ── */
+    .testimonials-section { background: #fff; }
+
+    .testi-card {
+      background: var(--light-bg);
+      border-radius: 16px;
+      padding: 2rem;
+      height: 100%;
+    }
+
+    .testi-card .stars { color: var(--accent); font-size: .95rem; margin-bottom: .8rem; }
+
+    .testi-card p { font-size: .9rem; color: var(--text-dark); font-style: italic; }
+
+    .testi-card .author { display: flex; align-items: center; gap: .8rem; margin-top: 1.2rem; }
+
+    .testi-card .avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .testi-card .author-info strong { font-size: .88rem; color: var(--primary); display: block; }
+    .testi-card .author-info span { font-size: .78rem; color: var(--text-muted); }
+
+    /* ── CTA Banner ── */
+    .cta-section {
+      background: linear-gradient(135deg, var(--accent) 0%, #c8891a 100%);
+    }
+
+    .cta-section h2 { color: #fff; }
+    .cta-section p { color: rgba(255,255,255,.88); }
+
+    .btn-white {
+      background: #fff;
+      color: var(--accent);
+      border: none;
+      padding: .75rem 2rem;
+      border-radius: 50px;
+      font-weight: 700;
+      font-size: .95rem;
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .btn-white:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0,0,0,.15);
+      color: var(--accent);
+    }
+
+    /* ── Contact ── */
+    .contact-section { background: var(--light-bg); }
+
+    .contact-card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 2.5rem;
+      box-shadow: 0 8px 30px rgba(0,0,0,.08);
+    }
+
+    .contact-info-item {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+      margin-bottom: 1.5rem;
+    }
+
+    .contact-info-item .ci-icon {
+      width: 46px;
+      height: 46px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      background: var(--primary);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+
+    .contact-info-item strong { color: var(--primary); font-size: .88rem; display: block; }
+    .contact-info-item span { font-size: .84rem; color: var(--text-muted); }
+
+    .form-control, .form-select {
+      border: 1.5px solid #ddd;
+      border-radius: 10px;
+      padding: .7rem 1rem;
+      font-size: .9rem;
+      transition: border-color .2s;
+    }
+
+    .form-control:focus, .form-select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(232,160,32,.15);
+    }
+
+    /* ── Footer ── */
+    footer {
+      background: #0d1f33;
+    }
+
+    footer .footer-brand {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.6rem;
+      color: var(--accent);
+    }
+
+    footer p, footer a { color: rgba(255,255,255,.65); font-size: .86rem; }
+
+    footer a:hover { color: var(--accent); text-decoration: none; }
+
+    footer h6 {
+      color: #fff;
+      font-weight: 600;
+      font-size: .88rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 1rem;
+    }
+
+    .social-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.08);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255,255,255,.75) !important;
+      font-size: 1rem;
+      transition: background .2s, color .2s;
+      text-decoration: none;
+    }
+
+    .social-btn:hover {
+      background: var(--accent);
+      color: #fff !important;
+    }
+
+    .footer-divider { border-color: rgba(255,255,255,.1); }
+
+    /* ── Scroll-to-top ── */
+    #backToTop {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      font-size: 1.1rem;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(0,0,0,.2);
+      z-index: 999;
+      transition: transform .2s;
+    }
+
+    #backToTop:hover { transform: translateY(-3px); }
+
+    /* ── Animations ── */
+    /* El contenido es visible por defecto.
+       La clase .js-ready se agrega con JS cuando IntersectionObserver está disponible. */
+    .js-ready .fade-up {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity .6s ease, transform .6s ease;
+    }
+
+    .js-ready .fade-up.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Respeta prefers-reduced-motion */
+    @media (prefers-reduced-motion: reduce) {
+      .js-ready .fade-up {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
+
+  <!-- ═══════════════════════════════ NAVBAR ═══════════════════════════════ -->
+  <nav class="navbar navbar-expand-lg sticky-top">
+    <div class="container">
+      <a class="navbar-brand" href="#">
+        <i class="bi bi-book-half me-2"></i>San Antonio <span>Librería</span>
+      </a>
+      <button class="navbar-toggler border-0" type="button"
+              data-bs-toggle="collapse" data-bs-target="#navMenu"
+              aria-controls="navMenu" aria-expanded="false"
+              aria-label="Abrir menú de navegación">
+        <i class="bi bi-list text-white fs-4" aria-hidden="true"></i>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav ms-auto gap-lg-2 py-2 py-lg-0">
+          <li class="nav-item"><a class="nav-link" href="#productos">Productos</a></li>
+          <li class="nav-item"><a class="nav-link" href="#ferreteria">Ferretería</a></li>
+          <li class="nav-item" id="nav-servicios"><a class="nav-link" href="#servicios">Servicios</a></li>
+          <li class="nav-item"><a class="nav-link" href="#nosotros">Nosotros</a></li>
+          <li class="nav-item"><a class="nav-link" href="#contacto">Contacto</a></li>
+        </ul>
+        <a href="#contacto" class="btn btn-gold ms-lg-3 mt-2 mt-lg-0">
+          <i class="bi bi-telephone me-1"></i> Contáctanos
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <main id="contenido-principal">
+
+  <!-- ═══════════════════════════════ HERO ═══════════════════════════════ -->
+  <section class="hero">
+    <div class="container">
+      <div class="row align-items-center">
+        <div class="col-lg-7">
+          <span class="hero-badge"><i class="bi bi-star-fill me-1"></i> Desde <span class="hero-badge-year">1998</span> en tu comunidad</span>
+          <h1>Tu tienda de <span>librería</span> y ferretería de confianza</h1>
+          <p class="mt-3 mb-4">
+            Cuadernos, libros, lápices, útiles escolares y herramientas de ferretería —
+            todo lo que necesitas bajo un mismo techo. También ofrecemos servicios financieros para tu comodidad.
+          </p>
+          <div class="d-flex flex-wrap gap-3">
+            <a href="#productos" class="btn btn-gold">
+              <i class="bi bi-grid-fill me-2"></i>Ver productos
+            </a>
+            <a href="#servicios" id="btn-servicios" class="btn btn-outline-light-custom">
+              <i class="bi bi-lightning-charge me-2"></i>Nuestros servicios
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════ STATS ═══════════════════════════════ -->
+  <div class="stats-bar" style="display:none">
+    <div class="container">
+      <div class="row" id="stats-bar-row">
+        <div class="col-6 col-md-3 stat-item py-2">
+          <div class="number">25+</div>
+          <div class="label">Años de experiencia</div>
+        </div>
+        <div class="col-6 col-md-3 stat-item py-2">
+          <div class="number">500+</div>
+          <div class="label">Productos en stock</div>
+        </div>
+        <div class="col-6 col-md-3 stat-item py-2">
+          <div class="number">10K+</div>
+          <div class="label">Clientes satisfechos</div>
+        </div>
+        <div class="col-6 col-md-3 stat-item py-2">
+          <div class="number">6</div>
+          <div class="label">Servicios financieros</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ PRODUCTOS ═══════════════════════════ -->
+  <section class="products-section py-6 py-5" id="productos">
+    <div class="container py-4">
+      <div class="text-center mb-5 fade-up">
+        <span class="section-tag">Nuestras categorías</span>
+        <h2 class="section-title mt-1">Todo para estudiar y trabajar</h2>
+        <div class="divider-gold"></div>
+      </div>
+
+      <div class="row g-4" id="cat-grid">
+        <!-- Renderizado dinámico desde config.js -->
+      </div>
+
+      <!-- Featured grid -->
+      <div class="mt-4 fade-up">
+        <div class="col-12">
+          <h3 class="text-center mb-4" style="font-family:'Playfair Display',serif; color:var(--primary); font-size:1.4rem;">
+            Lo más buscado esta temporada
+          </h3>
+        </div>
+        <div class="row g-3" id="featured-grid">
+          <!-- Renderizado dinámico desde config -->
+        </div>
+      </div>
+
+      <div class="mt-5 fade-up" id="lista-precios">
+        <div class="text-center mb-3">
+          <span class="section-tag">Catálogo</span>
+          <h3 class="section-title mt-1" style="font-size:1.6rem;">Productos y precios</h3>
+          <p class="text-muted mb-0">Precios expresados en guaraníes. Consulta por WhatsApp para confirmar disponibilidad.</p>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-md-7"><label class="visually-hidden" for="buscar-producto">Buscar producto</label><input id="buscar-producto" type="search" class="form-control" placeholder="Buscar producto…" oninput="filtrarListaPrecios()"></div>
+          <div class="col-md-5"><label class="visually-hidden" for="filtrar-categoria">Filtrar por categoría</label><select id="filtrar-categoria" class="form-select" onchange="filtrarListaPrecios()"><option value="">Todas las categorías</option></select></div>
+        </div>
+        <div class="row g-2" id="price-grid" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════ FERRETERÍA ═══════════════════════════ -->
+  <section class="hardware-section py-5" id="ferreteria">
+    <div class="container py-4">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-5 fade-up">
+          <span class="section-tag"><i class="bi bi-tools me-1"></i> Sección especial</span>
+          <h2 class="section-title mt-1">También tenemos ferretería</h2>
+          <p class="mt-3">
+            Porque en San Antonio sabemos que en el hogar y el trabajo también se necesitan herramientas.
+            Contamos con una amplia selección de artículos de ferretería para tus proyectos cotidianos.
+          </p>
+          <a href="#contacto" class="btn btn-gold mt-3">
+            <i class="bi bi-tools me-2"></i>Consultar disponibilidad
+          </a>
+        </div>
+        <div class="col-lg-7 fade-up">
+          <div class="row g-3">
+            <div class="col-6">
+              <div class="hw-card">
+                <i class="bi bi-hammer"></i>
+                <strong class="d-block mb-1">Herramientas manuales</strong>
+                <p>Martillos, destornilladores, llaves, alicates y más</p>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="hw-card">
+                <i class="bi bi-lightbulb-fill"></i>
+                <strong class="d-block mb-1">Electricidad</strong>
+                <p>Cables, tomacorrientes, interruptores, focos LED</p>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="hw-card">
+                <i class="bi bi-droplet-fill"></i>
+                <strong class="d-block mb-1">Plomería</strong>
+                <p>Llaves de paso, tuberías, sellos y accesorios</p>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="hw-card">
+                <i class="bi bi-paint-bucket"></i>
+                <strong class="d-block mb-1">Pintura y acabados</strong>
+                <p>Brochas, rodillos, lijas, masillas y pinturas</p>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="hw-card">
+                <i class="bi bi-lock-fill"></i>
+                <strong class="d-block mb-1">Cerrajería</strong>
+                <p>Candados, bisagras, tornillos, clavos y pernos</p>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="hw-card">
+                <i class="bi bi-box-seam"></i>
+                <strong class="d-block mb-1">Materiales varios</strong>
+                <p>Silicón, pegamentos, cintas, EPP y más artículos</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════ SERVICIOS ═══════════════════════════ -->
+  <section class="services-section py-5" id="servicios">
+    <div class="container py-4">
+      <div class="text-center mb-5 fade-up">
+        <span class="section-tag">Servicios adicionales</span>
+        <h2 class="section-title mt-1">Intermediación financiera</h2>
+        <div class="divider-gold"></div>
+        <p class="text-muted mt-3" id="servicios-desc" style="max-width:520px; margin:auto;">
+          Además de librería y ferretería, San Antonio ofrece servicios de intermediación financiera.
+          Consultá directamente en el local para conocer disponibilidad y condiciones actuales.
+        </p>
+      </div>
+
+      <div class="row g-4" id="servicios-grid"></div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════ ¿POR QUÉ NOSOTROS? ══════════════════ -->
+  <section class="why-section py-5" id="nosotros">
+    <div class="container py-4">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-6 fade-up">
+          <div class="why-image">
+            <img src="https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&w=800&q=80" alt="Librería San Antonio" />
+          </div>
+        </div>
+        <div class="col-lg-6 fade-up">
+          <span class="section-tag">¿Por qué elegirnos?</span>
+          <h2 class="section-title mt-1 mb-4">Más que una tienda, somos parte de tu comunidad</h2>
+
+          <div class="why-item">
+            <div class="icon-box"><i class="bi bi-award-fill"></i></div>
+            <div>
+              <h6>Calidad garantizada</h6>
+              <p>Trabajamos con proveedores certificados para ofrecerte productos de primera calidad a precios justos.</p>
+            </div>
+          </div>
+          <div class="why-item">
+            <div class="icon-box"><i class="bi bi-geo-alt-fill"></i></div>
+            <div>
+              <h6>Ubicación conveniente</h6>
+              <p>Estamos en el corazón de la comunidad, fácil de encontrar y accesible para toda la familia.</p>
+            </div>
+          </div>
+          <div class="why-item">
+            <div class="icon-box"><i class="bi bi-people-fill"></i></div>
+            <div>
+              <h6>Atención personalizada</h6>
+              <p>Nuestro equipo te asesora para que encuentres exactamente lo que necesitas, sin perder tiempo.</p>
+            </div>
+          </div>
+          <div class="why-item">
+            <div class="icon-box"><i class="bi bi-clock-fill"></i></div>
+            <div>
+              <h6>Horario extendido</h6>
+              <p id="horario-text">Abrimos de lunes a sábado de 7:00 a.m. a 7:00 p.m. .</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════ TESTIMONIOS (oculto — pendiente de datos reales) ══════════════════════════════════════ -->
+  <section class="testimonials-section py-5" style="display:none" aria-hidden="true">
+    <div class="container py-4">
+      <div class="text-center mb-5 fade-up">
+        <span class="section-tag">Testimonios</span>
+        <h2 class="section-title mt-1">Lo que dicen nuestros clientes</h2>
+        <div class="divider-gold"></div>
+      </div>
+      <div class="row g-4" id="testi-row">
+        <!-- Renderizado dinámico desde config.js -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════ CTA ══════════════════════════════════ -->
+  <section class="cta-section py-5">
+    <div class="container py-3 text-center fade-up">
+      <h2 class="display-font mb-3">¿Listo para visitar San Antonio?</h2>
+      <p class="mb-4" style="max-width:500px; margin:auto;">
+        Te esperamos con todo el surtido que necesitas para el estudio, el trabajo y el hogar.
+      </p>
+      <div class="d-flex flex-wrap justify-content-center gap-3">
+        <a href="#contacto" id="btn-como-llegar" class="btn btn-white px-4 py-3">
+          <i class="bi bi-map-fill me-2"></i>¿Cómo llegar?
+        </a>
+        <a href="https://wa.me/50000000000" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light-custom py-3 px-4 link-whatsapp">
+          <i class="bi bi-whatsapp me-2" aria-hidden="true"></i>Escríbenos por WhatsApp
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════ CONTACTO ══════════════════════════════ -->
+  <section class="contact-section py-5" id="contacto">
+    <div class="container py-4">
+      <div class="text-center mb-5 fade-up">
+        <span class="section-tag">Contáctanos</span>
+        <h2 class="section-title mt-1">Estamos aquí para ayudarte</h2>
+        <div class="divider-gold"></div>
+      </div>
+      <div class="row g-4 align-items-start">
+        <!-- Info -->
+        <div class="col-lg-5 fade-up">
+          <div class="contact-card">
+            <h5 style="font-family:'Playfair Display',serif; color:var(--primary); margin-bottom:1.5rem;">
+              Información de contacto
+            </h5>
+            <div class="contact-info-item">
+              <div class="ci-icon"><i class="bi bi-geo-alt-fill"></i></div>
+              <div>
+                <strong>Dirección</strong>
+                <span id="info-direccion">Calle Principal, frente al parque central, San Antonio</span>
+              </div>
+            </div>
+            <div class="contact-info-item">
+              <div class="ci-icon"><i class="bi bi-telephone-fill"></i></div>
+              <div>
+                <strong>Teléfono</strong>
+                <span id="info-telefono">+500 0000-0000</span>
+              </div>
+            </div>
+            <div class="contact-info-item">
+              <div class="ci-icon"><i class="bi bi-whatsapp"></i></div>
+              <div>
+                <strong>WhatsApp</strong>
+                <span id="info-whatsapp">+500 0000-0000</span>
+              </div>
+            </div>
+            <div class="contact-info-item">
+              <div class="ci-icon"><i class="bi bi-clock-fill"></i></div>
+              <div>
+                <strong>Horario de atención</strong>
+                <span id="info-horario">Lun – Sáb: 7:00 a.m. – 7:00 p.m.<br>Dom: 8:00 a.m. – 1:00 p.m.</span>
+              </div>
+            </div>
+            <div class="contact-info-item">
+              <div class="ci-icon"><i class="bi bi-envelope-fill"></i></div>
+              <div>
+                <strong>Correo electrónico</strong>
+                <span id="info-email">info@librerianantonio.com</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Form -->
+        <div class="col-lg-7 fade-up">
+          <div class="contact-card">
+            <h5 style="font-family:'Playfair Display',serif; color:var(--primary); margin-bottom:1.5rem;">
+              Envíanos un mensaje
+            </h5>
+            <form id="form-wa" onsubmit="enviarWA(event)">
+              <div class="row g-3">
+                <div class="col-12">
+                  <label for="wa-nombre" class="form-label small fw-semibold">Nombre completo</label>
+                  <input type="text" id="wa-nombre" name="nombre" class="form-control" placeholder="Tu nombre" aria-label="Tu nombre" />
+                </div>
+                <div class="col-12">
+                  <label for="wa-tema" class="form-label small fw-semibold">Asunto</label>
+                  <select id="wa-tema" name="tema" class="form-select" aria-label="Tema de consulta">
+                    <option value="Consulta general">Consulta general</option>
+                    <option value="Productos de librería">Productos de librería</option>
+                    <option value="Ferretería">Ferretería</option>
+                    <option value="Servicios financieros">Servicios financieros</option>
+                  </select>
+                </div>
+                <div class="col-12">
+                  <label for="wa-mensaje" class="form-label small fw-semibold">Mensaje</label>
+                  <textarea id="wa-mensaje" name="mensaje" class="form-control" rows="4" placeholder="¿En qué podemos ayudarte?" aria-label="Tu mensaje"></textarea>
+                </div>
+                <div class="col-12">
+                  <button type="submit" class="btn btn-gold w-100 py-2">
+                    <i class="bi bi-whatsapp me-2"></i>Enviar consulta por WhatsApp
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section><!-- /contacto -->
+
+  </main><!-- /contenido-principal -->
+
+  <!-- ═══════════════════════════════ FOOTER ════════════════════════════════ -->
+  <footer class="py-5">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <div class="footer-brand mb-2" id="footer-brand">
+            <i class="bi bi-book-half me-2"></i>San Antonio
+          </div>
+          <p id="footer-desc">Tu librería, ferretería y punto de servicios financieros de confianza. Más de 25 años sirviendo a nuestra comunidad con calidad y dedicación.</p>
+          <div class="d-flex gap-2 mt-3">
+            <a href="#" class="social-btn link-fb" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+            <a href="#" class="social-btn link-ig" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+            <a href="#" class="social-btn link-whatsapp" aria-label="WhatsApp"><i class="bi bi-whatsapp"></i></a>
+            <a href="#" class="social-btn link-tt" aria-label="TikTok"><i class="bi bi-tiktok"></i></a>
+          </div>
+        </div>
+        <div class="col-6 col-lg-2">
+          <h6>Productos</h6>
+          <ul class="list-unstyled">
+            <li class="mb-1"><a href="#productos">Cuadernos</a></li>
+            <li class="mb-1"><a href="#productos">Libros</a></li>
+            <li class="mb-1"><a href="#productos">Lápices</a></li>
+            <li class="mb-1"><a href="#productos">Útiles escolares</a></li>
+            <li class="mb-1"><a href="#productos">Papelería</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-lg-2">
+          <h6>Ferretería</h6>
+          <ul class="list-unstyled">
+            <li class="mb-1"><a href="#ferreteria">Herramientas</a></li>
+            <li class="mb-1"><a href="#ferreteria">Electricidad</a></li>
+            <li class="mb-1"><a href="#ferreteria">Plomería</a></li>
+            <li class="mb-1"><a href="#ferreteria">Pintura</a></li>
+            <li class="mb-1"><a href="#ferreteria">Cerrajería</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-lg-2" id="footer-servicios">
+          <h6>Servicios</h6>
+          <ul class="list-unstyled" id="footer-servicios-lista">
+            <li class="mb-1"><a href="#servicios">Recargas</a></li>
+            <li class="mb-1"><a href="#servicios">Giros</a></li>
+            <li class="mb-1"><a href="#servicios">Depósitos</a></li>
+            <li class="mb-1"><a href="#servicios">Retiros</a></li>
+            <li class="mb-1"><a href="#servicios">Pagos</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-lg-2">
+          <h6>Contacto</h6>
+          <ul class="list-unstyled">
+            <li class="mb-1"><a href="#contacto">Dirección</a></li>
+            <li class="mb-1"><a href="#contacto">Teléfono</a></li>
+            <li class="mb-1"><a href="#contacto">WhatsApp</a></li>
+            <li class="mb-1"><a href="#contacto">Horarios</a></li>
+          </ul>
+        </div>
+      </div>
+      <hr class="footer-divider my-4" />
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <p class="mb-0">© <span id="footer-year">2025</span> <span id="footer-nombre">Librería &amp; Ferretería San Antonio</span>. Todos los derechos reservados.</p>
+        <p class="mb-0">Hecho con <i class="bi bi-heart-fill" style="color:var(--accent);"></i> para nuestra comunidad</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Back to top -->
+  <button id="backToTop" aria-label="Volver al inicio" title="Volver arriba">
+    <i class="bi bi-chevron-up"></i>
+  </button>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       CONFIGURACIÓN CENTRALIZADA — edita aquí para actualizar la
+       empresa sin tocar el resto del HTML.
+       ══════════════════════════════════════════════════════════════ -->
+  <script id="site-config">
+
+const CONFIG = {
+  "empresa": {
+    "nombre": "San Antonio",
+    "slogan": "Tu tienda de librería y ferretería de confianza",
+    "descripcion": "Tu librería, ferretería y punto de servicios financieros de confianza. Más de 25 años sirviendo a nuestra comunidad con calidad y dedicación.",
+    "fundacion": 1998,
+    "logo_icon": "bi-book-half"
+  },
+  "contacto": {
+    "direccion": "Completar dirección — San Antonio, Paraguay",
+    "telefono": "+595 XXX XXX XXX",
+    "whatsapp": "595XXXXXXXXX",
+    "email": "consultas@san-antonio.com.py",
+    "facebook": "#",
+    "instagram": "#",
+    "tiktok": "#"
+  },
+  "horarios": {
+    "semana": {
+      "dias": "Lun – Sáb",
+      "apertura": "7:00 a.m.",
+      "cierre": "7:00 p.m."
+    },
+    "domingo": {
+      "dias": "Dom",
+      "apertura": "8:00 a.m.",
+      "cierre": "1:00 p.m."
+    }
+  },
+  "estadisticas": [
+    {
+      "numero": "–",
+      "label": "Años de experiencia"
+    },
+    {
+      "numero": "–",
+      "label": "Amplio stock"
+    },
+    {
+      "numero": "–",
+      "label": "Clientes satisfechos"
+    },
+    {
+      "numero": "–",
+      "label": "Servicios disponibles"
+    }
+  ],
+  "hero": {
+    "badge": "Desde 1998 en tu comunidad",
+    "titulo": "Tu tienda de <span>librería</span> y ferretería de confianza",
+    "descripcion": "Cuadernos, libros, lápices, útiles escolares y herramientas de ferretería — todo lo que necesitas bajo un mismo techo. También ofrecemos servicios financieros para tu comodidad.",
+    "imagen_url": "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1600&q=80"
+  },
+  "productos": [
+    {
+      "id": "p001",
+      "nombre": "Cuaderno universitario 100 hojas",
+      "categoria": "cuadernos",
+      "precio": null,
+      "descripcion": "Cuaderno universitario rayado, tapa dura, 100 hojas.",
+      "imagen": "https://images.unsplash.com/photo-1456735190827-d1262f71b8a3?auto=format&fit=crop&w=400&q=80",
+      "destacado": true,
+      "activo": true
+    },
+    {
+      "id": "p002",
+      "nombre": "Set lápices de colores x12",
+      "categoria": "lapices",
+      "precio": null,
+      "descripcion": "Set de 12 lápices de colores brillantes para arte y escuela.",
+      "imagen": "https://images.unsplash.com/photo-1587464225324-5ef72e3b4b1c?auto=format&fit=crop&w=400&q=80",
+      "destacado": true,
+      "activo": true
+    },
+    {
+      "id": "p003",
+      "nombre": "Libro de texto Matemáticas 5°",
+      "categoria": "libros",
+      "precio": null,
+      "descripcion": "Libro de texto oficial de matemáticas para quinto grado.",
+      "imagen": "https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?auto=format&fit=crop&w=400&q=80",
+      "destacado": true,
+      "activo": true
+    },
+    {
+      "id": "p004",
+      "nombre": "Kit útiles escolares básico",
+      "categoria": "utiles",
+      "precio": null,
+      "descripcion": "Regla, compás, escuadra, transportador y borrador.",
+      "imagen": "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=400&q=80",
+      "destacado": true,
+      "activo": true
+    },
+    {
+      "id": "p005",
+      "nombre": "Resma papel bond carta",
+      "categoria": "papeleria",
+      "precio": null,
+      "descripcion": "Resma de 500 hojas papel bond 75g tamaño carta.",
+      "imagen": "https://images.unsplash.com/photo-1568667256549-094345857637?auto=format&fit=crop&w=400&q=80",
+      "destacado": false,
+      "activo": true
+    },
+    {
+      "id": "p006",
+      "nombre": "Set acuarelas 24 colores",
+      "categoria": "arte",
+      "precio": null,
+      "descripcion": "Acuarelas profesionales en pastilla, 24 colores vivos.",
+      "imagen": "https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=400&q=80",
+      "destacado": false,
+      "activo": true
+    },
+    {
+      "id": "p007",
+      "nombre": "Bolígrafo azul BIC x10",
+      "categoria": "lapices",
+      "precio": null,
+      "descripcion": "Pack de 10 bolígrafos BIC azules punta media.",
+      "imagen": "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=400&q=80",
+      "destacado": false,
+      "activo": true
+    },
+    {
+      "id": "p008",
+      "nombre": "Mochila escolar mediana",
+      "categoria": "utiles",
+      "precio": null,
+      "descripcion": "Mochila resistente con múltiples compartimentos.",
+      "imagen": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=400&q=80",
+      "destacado": false,
+      "activo": true
+    }
+  ],
+  "categorias": {
+    "cuadernos": {
+      "label": "Cuadernos y Libretas",
+      "icon": "bi-journal-text",
+      "color": "#e8a020",
+      "bg": "#fef3e2"
+    },
+    "lapices": {
+      "label": "Lápices y Bolígrafos",
+      "icon": "bi-pencil-fill",
+      "color": "#1a6fa0",
+      "bg": "#e8f4fd"
+    },
+    "libros": {
+      "label": "Libros y Textos",
+      "icon": "bi-book-fill",
+      "color": "#c0392b",
+      "bg": "#fce8e8"
+    },
+    "utiles": {
+      "label": "Útiles Escolares",
+      "icon": "bi-scissors",
+      "color": "#2e7d32",
+      "bg": "#e8f8e8"
+    },
+    "papeleria": {
+      "label": "Papelería y Oficina",
+      "icon": "bi-file-earmark-text",
+      "color": "#7b2d8b",
+      "bg": "#f3e8fd"
+    },
+    "arte": {
+      "label": "Arte y Manualidades",
+      "icon": "bi-palette-fill",
+      "color": "#d4a017",
+      "bg": "#fff3cd"
+    },
+    "ferreteria": {
+      "label": "Ferretería",
+      "icon": "bi-tools",
+      "color": "#1a3a5c",
+      "bg": "#e8edf4"
+    }
+  },
+  "testimonios": [
+    {
+      "nombre": "María Rodríguez",
+      "rol": "Madre de familia",
+      "iniciales": "MR",
+      "estrellas": 5,
+      "texto": "Llevo años comprando todos los útiles de mis hijos aquí. Siempre tienen todo lo que necesito y a buen precio. ¡Nunca me han fallado!"
+    },
+    {
+      "nombre": "José Leiva",
+      "rol": "Técnico independiente",
+      "iniciales": "JL",
+      "estrellas": 5,
+      "texto": "Hago mis recargas y giros aquí desde hace dos años. Super rápido y sin problemas. Además compro mis materiales de ferretería para la casa."
+    },
+    {
+      "nombre": "Ana Córdova",
+      "rol": "Estudiante de diseño",
+      "iniciales": "AC",
+      "estrellas": 4.5,
+      "texto": "El surtido de lápices y materiales de arte es increíble. Encontré marcas que no consigo en otras tiendas. Muy recomendado para artistas."
+    }
+  ]
+};
+
+/* ── Al cargar: busca config en el servidor; si no hay servidor usa el CONFIG del HTML ── */
+(function() {
+  let domListo = false;
+  let fetchListo = false;
+  let datosServidor = null;
+
+  function intentarRender() {
+    if (!domListo || !fetchListo) return;
+    if (datosServidor) {
+      // Merge: aplica solo lo que vino del servidor sobre CONFIG
+      function mergeDeep(base, over) {
+        if (!over || typeof over !== 'object') return base;
+        const r = JSON.parse(JSON.stringify(base));
+        for (const k of Object.keys(over)) {
+          if (k in r && typeof r[k] === 'object' && !Array.isArray(r[k])) {
+            r[k] = mergeDeep(r[k], over[k]);
+          } else { r[k] = over[k]; }
+        }
+        return r;
+      }
+      const merged = mergeDeep(JSON.parse(JSON.stringify(CONFIG)), datosServidor);
+      if (Array.isArray(datosServidor.productos)) merged.productos = datosServidor.productos;
+      if (datosServidor.categorias && typeof datosServidor.categorias === 'object') merged.categorias = datosServidor.categorias;
+      if (Array.isArray(datosServidor.rubros)) merged.rubros = datosServidor.rubros;
+      if (Array.isArray(datosServidor.testimonios)) merged.testimonios = datosServidor.testimonios;
+      if (Array.isArray(datosServidor.estadisticas)) merged.estadisticas = datosServidor.estadisticas;
+      if (Array.isArray(datosServidor.secciones)) merged.secciones = datosServidor.secciones;
+      Object.assign(CONFIG, merged);
+    }
+    renderPage();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    domListo = true;
+    intentarRender();
+  });
+
+  fetch('/config', { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null)
+    .then(data => { datosServidor = data; })
+    .catch(() => {})
+    .finally(() => { fetchListo = true; intentarRender(); });
+})();
+
+function productosActivos()    { return CONFIG.productos.filter(p => p.activo); }
+function productosDestacados() { return CONFIG.productos.filter(p => p.activo && p.destacado); }
+function linkWhatsApp(msg)     {
+  const n = CONFIG.contacto.whatsapp;
+  return msg ? `https://wa.me/${n}?text=${encodeURIComponent(msg)}` : `https://wa.me/${n}`;
+}
+</script>
+
+  <script>
+  /* ══════════════════════════════════════════════════════
+   *  Renderizado dinámico — se llama tras cargar CONFIG
+   * ══════════════════════════════════════════════════════ */
+
+  /* Escapa texto para usarlo de forma segura en innerHTML donde sea necesario */
+  function esc(str) {
+    return String(str)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function renderPage() {
+    const C = CONFIG;
+
+    // Título de página — solo texto
+    document.title = 'Librería & Ferretería ' + C.empresa.nombre;
+
+    // Navbar brand — icono (clase CSS) + texto
+    const brand = document.querySelector('.navbar-brand');
+    if (brand) {
+      brand.innerHTML = '';
+      const ico = document.createElement('i');
+      ico.className = 'bi ' + esc(C.empresa.logo_icon) + ' me-2';
+      ico.setAttribute('aria-hidden', 'true');
+      brand.appendChild(ico);
+      brand.appendChild(document.createTextNode(C.empresa.nombre + ' '));
+      const sp = document.createElement('span');
+      sp.textContent = 'Librería';
+      brand.appendChild(sp);
+    }
+
+    // Hero — imagen de fondo
+    const heroEl = document.querySelector('.hero');
+    if (heroEl) {
+      heroEl.style.backgroundImage =
+        'linear-gradient(135deg,rgba(26,58,92,.88) 0%,rgba(26,58,92,.60) 60%,rgba(232,160,32,.35) 100%),' +
+        "url('" + esc(C.hero.imagen_url) + "')";
+    }
+
+    // Hero badge. El año sale de empresa.fundacion, no del texto guardado en la portada.
+    const badge = document.querySelector('.hero-badge');
+    if (badge) {
+      const anio = (C.empresa && C.empresa.fundacion) ? String(C.empresa.fundacion) : '';
+      let texto = (C.hero && C.hero.badge) ? C.hero.badge : ('Desde ' + anio + ' en tu comunidad');
+      if (anio) texto = texto.replace(/\b(?:19|20)\d{2}\b/, anio);
+      badge.textContent = '';
+      const ico = document.createElement('i');
+      ico.className = 'bi bi-star-fill me-1';
+      ico.setAttribute('aria-hidden', 'true');
+      badge.appendChild(ico);
+      const pos = anio ? texto.indexOf(anio) : -1;
+      if (pos >= 0) {
+        badge.appendChild(document.createTextNode(' ' + texto.slice(0, pos)));
+        const y = document.createElement('span');
+        y.className = 'hero-badge-year';
+        y.textContent = anio;
+        badge.appendChild(y);
+        badge.appendChild(document.createTextNode(texto.slice(pos + anio.length)));
+      } else {
+        badge.appendChild(document.createTextNode(' ' + texto));
+      }
+    }
+
+    // Hero h1 — el titulo puede tener una sola palabra en <span> para color.
+    // Lo construimos de forma segura: extraemos el texto antes y después de <span>.
+    const h1 = document.querySelector('.hero h1');
+    if (h1) {
+      const titulo = C.hero.titulo || '';
+      const m = titulo.match(/^(.*?)<span>(.*?)<\/span>(.*)$/i);
+      if (m) {
+        h1.innerHTML = '';
+        h1.appendChild(document.createTextNode(m[1]));
+        const sp = document.createElement('span');
+        sp.textContent = m[2];
+        h1.appendChild(sp);
+        h1.appendChild(document.createTextNode(m[3]));
+      } else {
+        h1.textContent = titulo;
+      }
+    }
+
+    // Hero párrafo
+    const heroP = document.querySelector('.hero p');
+    if (heroP) heroP.textContent = C.hero.descripcion;
+
+    // Stats bar: solo se muestra si la sección general está activa.
+    const seccionActiva = function(codigo) {
+      const lista = C.secciones || [];
+      const s = lista.filter(function(x) { return x.codigo === codigo; })[0];
+      return !!(s && s.activo);
+    };
+    const statsWrap = document.querySelector('.stats-bar');
+    if (statsWrap) statsWrap.style.display = seccionActiva('estadisticas') ? '' : 'none';
+    const testiSec = document.querySelector('.testimonials-section');
+    if (testiSec) {
+      const verTesti = seccionActiva('testimonios');
+      testiSec.style.display = verTesti ? '' : 'none';
+      testiSec.setAttribute('aria-hidden', verTesti ? 'false' : 'true');
+      const testiRow = document.getElementById('testi-row');
+      if (testiRow && verTesti) {
+        testiRow.innerHTML = (C.testimonios || []).filter(function(t) { return t.activo !== false && t.texto; }).map(function(t) {
+          const estrellas = Math.max(0, Math.min(5, Number(t.estrellas) || 0));
+          const llenas = Math.round(estrellas);
+          return '<div class="col-md-4"><article class="testi-card">' +
+            '<div class="stars" aria-label="' + esc(estrellas) + ' de 5">' + '★'.repeat(llenas) + '☆'.repeat(5 - llenas) + '</div>' +
+            '<p>' + esc(t.texto) + '</p>' +
+            '<div class="author"><div class="avatar">' + esc(t.iniciales || '') + '</div>' +
+            '<div class="author-info"><strong>' + esc(t.nombre || '') + '</strong><span>' + esc(t.rol || '') + '</span></div></div></article></div>';
+        }).join('');
+      }
+    }
+
+    const statsBar = document.getElementById('stats-bar-row');
+    if (statsBar) {
+      statsBar.innerHTML = C.estadisticas.map(s =>
+        '<div class="col-6 col-md-3 stat-item py-2">' +
+        '<div class="number">' + esc(s.numero) + '</div>' +
+        '<div class="label">' + esc(s.label) + '</div>' +
+        '</div>'
+      ).join('');
+    }
+
+    // Contacto — enlaces funcionales
+    const elDireccion = document.getElementById('info-direccion');
+    if (elDireccion) {
+      const mapsUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(C.contacto.direccion);
+      const a = document.createElement('a');
+      a.href = mapsUrl; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.style.cssText = 'color:inherit;text-decoration:underline dotted;';
+      a.textContent = C.contacto.direccion;
+      elDireccion.innerHTML = ''; elDireccion.appendChild(a);
+    }
+    const elTel = document.getElementById('info-telefono');
+    if (elTel) {
+      const a = document.createElement('a');
+      a.href = 'tel:' + C.contacto.telefono.replace(/\s/g,'');
+      a.style.color = 'inherit'; a.textContent = C.contacto.telefono;
+      elTel.innerHTML = ''; elTel.appendChild(a);
+    }
+    const elWA = document.getElementById('info-whatsapp');
+    if (elWA) {
+      const a = document.createElement('a');
+      a.href = 'https://wa.me/' + C.contacto.whatsapp;
+      a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.style.color = 'inherit'; a.textContent = C.contacto.telefono;
+      elWA.innerHTML = ''; elWA.appendChild(a);
+    }
+    const elEmail = document.getElementById('info-email');
+    if (elEmail) {
+      const a = document.createElement('a');
+      a.href = 'mailto:' + C.contacto.email;
+      a.style.color = 'inherit'; a.textContent = C.contacto.email;
+      elEmail.innerHTML = ''; elEmail.appendChild(a);
+    }
+    const elHorario = document.getElementById('info-horario');
+    if (elHorario) {
+      let txt = C.horarios.semana.dias + ': ' + C.horarios.semana.apertura + ' – ' + C.horarios.semana.cierre;
+      if (C.horarios.domingo && C.horarios.domingo.dias) {
+        txt += '\n' + C.horarios.domingo.dias + ': ' + C.horarios.domingo.apertura + ' – ' + C.horarios.domingo.cierre;
+      }
+      elHorario.textContent = txt;
+    }
+
+    // Enlace WhatsApp — todos los .link-whatsapp
+    document.querySelectorAll('.link-whatsapp').forEach(function(el) {
+      el.href = linkWhatsApp();
+      el.setAttribute('target', '_blank');
+      el.setAttribute('rel', 'noopener noreferrer');
+    });
+
+    // Redes sociales
+    var redes = { 'link-fb': C.contacto.facebook, 'link-ig': C.contacto.instagram, 'link-tt': C.contacto.tiktok };
+    Object.keys(redes).forEach(function(cls) {
+      var url = redes[cls];
+      document.querySelectorAll('.' + cls).forEach(function(el) {
+        el.href = url || '#';
+        if (url && url !== '#') { el.target = '_blank'; el.rel = 'noopener noreferrer'; }
+      });
+    });
+
+    // CTA: botón Cómo llegar
+    var btnLlegar = document.getElementById('btn-como-llegar');
+    if (btnLlegar) {
+      btnLlegar.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(C.contacto.direccion);
+      btnLlegar.target = '_blank';
+      btnLlegar.rel = 'noopener noreferrer';
+    }
+
+    // Grid de productos destacados
+    var grid = document.getElementById('featured-grid');
+    if (grid) {
+      var dest = productosDestacados().slice(0, 4);
+      grid.innerHTML = dest.map(function(p) {
+        var cat = C.categorias[p.categoria] || { label: p.categoria };
+        var waUrl = 'https://wa.me/' + C.contacto.whatsapp + '?text=' + encodeURIComponent('Hola, quisiera consultar sobre: ' + p.nombre);
+        return '<div class="col-6 col-md-3">' +
+          '<div class="featured-item">' +
+          '<img src="' + esc(p.imagen) + '" alt="' + esc(p.nombre) + '"' +
+          ' onerror="this.src=\'https://images.unsplash.com/photo-1456735190827-d1262f71b8a3?auto=format&fit=crop&w=400&q=80\'" />' +
+          '<div class="overlay">' +
+          '<div>' +
+          '<small>' + esc(cat.label) + '</small>' +
+          '<h3 style="color:#fff;font-family:\'Playfair Display\',serif;font-size:1rem;margin:0">' + esc(p.nombre) + '</h3>' +
+          '<a href="' + waUrl + '" target="_blank" rel="noopener noreferrer"' +
+          ' class="btn btn-sm mt-1"' +
+          ' style="background:var(--accent);color:var(--primary);font-size:.72rem;padding:.25rem .7rem;border-radius:50px;display:inline-block;font-weight:700;"' +
+          ' aria-label="Consultar precio de ' + esc(p.nombre) + ' por WhatsApp">' +
+          '<i class="bi bi-whatsapp me-1" aria-hidden="true"></i>Consultar precio' +
+          '</a>' +
+          '</div></div></div></div>';
+      }).join('');
+    }
+
+    function montoHtml(p) {
+      if (typeof p.precio === 'number' && Number.isFinite(p.precio)) {
+        var mon = String(p.moneda || 'PYG').trim() || 'PYG';
+        var dec = (mon === 'PYG' && Math.round(p.precio * 100) % 100 === 0) ? 0 : 2;
+        var txt;
+        try {
+          txt = new Intl.NumberFormat('es-PY', { style:'currency', currency: mon, maximumFractionDigits: dec }).format(p.precio);
+        } catch (e) {
+          txt = 'Gs. ' + p.precio;
+        }
+        return '<div class="price-value">' + esc(txt) + '</div>';
+      }
+      return '<div class="price-unset">Consultar precio</div>';
+    }
+    function tarjetaPrecio(p) {
+      var cat = C.categorias[p.categoria] || { label: p.categoria || 'Producto' };
+      var message = 'Hola, quisiera consultar por: ' + p.nombre;
+      return '<div class="col-12 col-sm-6 col-lg-4 col-xl-3"><article class="price-card">' +
+        '<small class="text-muted">' + esc(cat.label) + '</small>' +
+        '<h3>' + esc(p.nombre) + '</h3>' +
+        (p.descripcion ? '<p class="small text-muted mb-2">' + esc(p.descripcion) + '</p>' : '') +
+        montoHtml(p) +
+        '<a class="btn btn-outline-primary btn-sm mt-2" href="' + linkWhatsApp(message) + '" target="_blank" rel="noopener noreferrer">' +
+        '<i class="bi bi-whatsapp me-1" aria-hidden="true"></i>Consultar</a></article></div>';
+    }
+    function tarjetaCategoria(c) {
+      var count = productosActivos().filter(function(p) { return p.categoria === c.slug; }).length;
+      var waUrl = 'https://wa.me/' + C.contacto.whatsapp + '?text=' + encodeURIComponent('Hola, quisiera consultar sobre productos de: ' + c.label);
+      return '<div class="col-sm-6 col-lg-4 fade-up">' +
+        '<div class="product-card card"><div class="card-body">' +
+        '<div class="icon-wrap" style="background:' + esc(c.bg) + ';">' +
+        '<i class="bi ' + esc(c.icon) + '" style="color:' + esc(c.color) + ';" aria-hidden="true"></i>' +
+        '</div>' +
+        '<h3 style="font-family:\'Playfair Display\',serif;font-size:1.15rem;color:var(--primary);margin-bottom:.5rem;">' + esc(c.label) + '</h3>' +
+        '<p>' + count + ' producto' + (count !== 1 ? 's' : '') + ' disponible' + (count !== 1 ? 's' : '') + ' en esta categoría.</p>' +
+        '<a href="' + waUrl + '" target="_blank" rel="noopener noreferrer"' +
+        ' class="tag-pill text-decoration-none"' +
+        ' style="background:' + esc(c.bg) + ';color:' + esc(c.color) + ';"' +
+        ' aria-label="Consultar productos de ' + esc(c.label) + ' por WhatsApp">' +
+        '<i class="bi bi-whatsapp me-1" aria-hidden="true"></i>Consultar precios' +
+        '</a></div></div></div>';
+    }
+    function rubrosPublicados() {
+      return (C.rubros || []).filter(function(r) { return r.activo !== false; })
+        .slice().sort(function(a, b) { return (a.orden || 0) - (b.orden || 0); });
+    }
+    function rubrosCatalogo() {
+      return rubrosPublicados().filter(function(r) { return r.slug !== 'servicios'; });
+    }
+    function iconoSeguro(valor, respaldo) {
+      var s = valor || respaldo || 'bi-tag';
+      return /^bi-[a-z0-9-]{1,60}$/.test(s) ? s : 'bi-tag';
+    }
+    function renderServicios() {
+      var seccion = document.getElementById('servicios');
+      var nav = document.getElementById('nav-servicios');
+      var boton = document.getElementById('btn-servicios');
+      var pie = document.getElementById('footer-servicios');
+      var grid = document.getElementById('servicios-grid');
+      var rubro = (C.rubros || []).filter(function(r) { return r.slug === 'servicios'; })[0];
+      if (!seccion || !(C.rubros || []).length) return;
+      var visible = !!(rubro && rubro.activo !== false);
+      [seccion, nav, boton, pie].forEach(function(el) {
+        if (el) el.style.display = visible ? '' : 'none';
+      });
+      if (nav) nav.setAttribute('aria-hidden', visible ? 'false' : 'true');
+      if (!visible) return;
+      var titulo = seccion.querySelector('h2');
+      if (titulo) titulo.textContent = rubro.nombre;
+      var desc = document.getElementById('servicios-desc');
+      if (desc) desc.textContent = rubro.descripcion || '';
+      var paleta = [
+        { bg:'#fef3e2', color:'#e8a020' },
+        { bg:'#e8f4fd', color:'#1a6fa0' },
+        { bg:'#e8f8e8', color:'#2e7d32' },
+        { bg:'#fce8e8', color:'#c0392b' },
+        { bg:'#f3e8fd', color:'#7b2d8b' },
+        { bg:'#fff3cd', color:'#d4a017' }
+      ];
+      var servicios = productosActivos().filter(function(p) { return p.rubro_slug === 'servicios'; })
+        .slice().sort(function(a, b) { return (a.orden || 0) - (b.orden || 0); });
+      var listaPie = document.getElementById('footer-servicios-lista');
+      if (listaPie) {
+        listaPie.innerHTML = servicios.length
+          ? servicios.map(function(p) {
+              return '<li class="mb-1"><a href="#servicios">' + esc(p.nombre) + '</a></li>';
+            }).join('')
+          : '<li class="mb-1"><a href="#servicios">Servicios</a></li>';
+      }
+      if (!grid) return;
+      if (!servicios.length) {
+        grid.innerHTML = '<div class="col-12"><p class="text-center text-muted">Este rubro todavía no tiene servicios publicados.</p></div>';
+        return;
+      }
+      grid.innerHTML = servicios.map(function(p, i) {
+        var tono = paleta[i % paleta.length];
+        var cat = C.categorias[p.categoria] || {};
+        var icono = iconoSeguro(p.icono, cat.icon);
+        return '<div class="col-sm-6 col-lg-4 fade-up"><article class="service-card">' +
+          '<div class="icon-circle" style="background:' + tono.bg + ';">' +
+          '<i class="bi ' + icono + '" style="color:' + tono.color + ';font-size:1.9rem;" aria-hidden="true"></i></div>' +
+          '<h5>' + esc(p.nombre) + '</h5>' +
+          (p.descripcion ? '<p>' + esc(p.descripcion) + '</p>' : '') +
+          '</article></div>';
+      }).join('');
+    }
+    function catsDe(rubroSlug) {
+      return Object.keys(C.categorias || {}).map(function(k) {
+        return Object.assign({ slug: k }, C.categorias[k]);
+      }).filter(function(c) { return c.rubro_slug === rubroSlug && c.activo !== false; })
+        .sort(function(a, b) { return (a.orden || 0) - (b.orden || 0); });
+    }
+
+    const priceGrid = document.getElementById('price-grid');
+    const categoryFilter = document.getElementById('filtrar-categoria');
+    const catGrid = document.getElementById('cat-grid');
+    const rubros = rubrosCatalogo();
+    if (categoryFilter) {
+      categoryFilter.innerHTML = '<option value="">Todas las categorías</option>';
+      if (rubros.length) {
+        rubros.forEach(function(r) {
+          catsDe(r.slug).forEach(function(c) {
+            const option = document.createElement('option');
+            option.value = c.slug;
+            option.textContent = r.nombre + ' — ' + c.label;
+            categoryFilter.appendChild(option);
+          });
+        });
+      } else {
+        Object.keys(C.categorias || {}).forEach(function(k) {
+          const option = document.createElement('option');
+          option.value = k;
+          option.textContent = C.categorias[k].label;
+          categoryFilter.appendChild(option);
+        });
+      }
+    }
+
+    var bloqueFerreteria = document.getElementById('ferreteria');
+    if (bloqueFerreteria && (C.rubros || []).length) {
+      var ferreteriaActiva = (C.rubros || []).some(function(r) { return r.slug === 'ferreteria' && r.activo !== false; });
+      bloqueFerreteria.style.display = ferreteriaActiva ? '' : 'none';
+    }
+
+    window.filtrarListaPrecios = function() {
+      const query = (document.getElementById('buscar-producto').value || '').trim().toLowerCase();
+      const selectedCategory = categoryFilter ? categoryFilter.value : '';
+      if (!rubros.length) {
+        if (catGrid) {
+          catGrid.innerHTML = Object.keys(C.categorias || {})
+            .filter(function(k) { return k !== 'ferreteria'; })
+            .map(function(k) { return tarjetaCategoria(Object.assign({ slug: k }, C.categorias[k])); }).join('');
+        }
+        if (!priceGrid) return;
+        const items = productosActivos().filter(function(p) {
+          const text = (p.nombre + ' ' + (p.descripcion || '')).toLowerCase();
+          return (!query || text.indexOf(query) >= 0) && (!selectedCategory || p.categoria === selectedCategory);
+        });
+        priceGrid.innerHTML = items.length
+          ? items.map(tarjetaPrecio).join('')
+          : '<div class="col-12"><p class="text-center text-muted py-3">No hay productos que coincidan con la búsqueda.</p></div>';
+        return;
+      }
+
+      if (catGrid) {
+        catGrid.innerHTML = rubros.map(function(r) {
+          var cats = catsDe(r.slug).filter(function(c) { return !selectedCategory || c.slug === selectedCategory; });
+          if (selectedCategory && !cats.length) return '';
+          var publicados = productosActivos().filter(function(p) { return p.rubro_slug === r.slug; });
+          var vacio = (!query && !selectedCategory && !publicados.length)
+            ? '<div class="col-12"><p class="text-center text-muted">Este rubro todavía no tiene productos publicados.</p></div>'
+            : '';
+          return '<div class="col-12 mt-2" id="rubro-' + esc(r.slug) + '">' +
+            '<span class="section-tag"><i class="bi ' + esc(r.icono || 'bi-tag') + '" aria-hidden="true"></i> ' + esc(r.nombre) + '</span>' +
+            '<h3 class="section-title mt-1" style="font-size:1.45rem">' + esc(r.nombre) + '</h3>' +
+            (r.descripcion ? '<p class="text-muted mb-0">' + esc(r.descripcion) + '</p>' : '') +
+            '</div>' + cats.map(tarjetaCategoria).join('') + vacio;
+        }).join('');
+      }
+      if (!priceGrid) return;
+      var html = '';
+      var alguno = false;
+      rubros.forEach(function(r) {
+        var grupo = [];
+        catsDe(r.slug).forEach(function(c) {
+          if (selectedCategory && c.slug !== selectedCategory) return;
+          var items = productosActivos().filter(function(p) {
+            var text = (p.nombre + ' ' + (p.descripcion || '')).toLowerCase();
+            return p.categoria === c.slug && (!query || text.indexOf(query) >= 0);
+          });
+          if (!items.length) return;
+          alguno = true;
+          items.forEach(function(p) { grupo.push(p); });
+        });
+        if (!grupo.length) return;
+        html += '<div class="col-12"><h4 class="price-rubro">' + esc(r.nombre) + '</h4></div>' +
+          grupo.map(tarjetaPrecio).join('');
+      });
+      priceGrid.innerHTML = alguno
+        ? html
+        : '<div class="col-12"><p class="text-center text-muted py-3">' +
+          (query || selectedCategory ? 'No hay productos que coincidan con la búsqueda.' : 'No hay productos publicados.') +
+          '</p></div>';
+    };
+    renderServicios();
+    window.filtrarListaPrecios();
+
+    // Footer
+    var footerDesc = document.getElementById('footer-desc');
+    if (footerDesc) footerDesc.textContent = C.empresa.descripcion;
+    var footerBrand = document.getElementById('footer-brand');
+    if (footerBrand) {
+      footerBrand.innerHTML = '';
+      var ico2 = document.createElement('i');
+      ico2.className = 'bi ' + esc(C.empresa.logo_icon) + ' me-2';
+      ico2.setAttribute('aria-hidden', 'true');
+      footerBrand.appendChild(ico2);
+      footerBrand.appendChild(document.createTextNode(C.empresa.nombre));
+    }
+    var footerYear = document.getElementById('footer-year');
+    if (footerYear) footerYear.textContent = new Date().getFullYear();
+    var footerNombre = document.getElementById('footer-nombre');
+    if (footerNombre) footerNombre.textContent = 'Librería & Ferretería ' + C.empresa.nombre;
+
+    // Horario en "Por qué nosotros"
+    var horarioText = document.getElementById('horario-text');
+    if (horarioText) {
+      var domStr = (C.horarios.domingo && C.horarios.domingo.dias)
+        ? ' y ' + C.horarios.domingo.dias + ' de ' + C.horarios.domingo.apertura + ' a ' + C.horarios.domingo.cierre
+        : '';
+      horarioText.textContent = 'Abrimos ' + C.horarios.semana.dias + ' de ' + C.horarios.semana.apertura + ' a ' + C.horarios.semana.cierre + domStr + '.';
+    }
+
+    // ── Back to top ──
+    var btn = document.getElementById('backToTop');
+    if (btn) {
+      window.addEventListener('scroll', function() {
+        btn.style.display = window.scrollY > 400 ? 'flex' : 'none';
+      });
+      btn.addEventListener('click', function() { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    }
+
+    // ── Fade-up animations con guard ──
+    if ('IntersectionObserver' in window) {
+      var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!prefersReduced) {
+        document.documentElement.classList.add('js-ready');
+        var observer = new IntersectionObserver(function(entries) {
+          entries.forEach(function(e) {
+            if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); }
+          });
+        }, { threshold: 0.12 });
+        document.querySelectorAll('.fade-up').forEach(function(el) { observer.observe(el); });
+      }
+    }
+
+    // ── Navbar shrink en scroll ──
+    window.addEventListener('scroll', function() {
+      document.querySelector('.navbar').style.padding =
+        window.scrollY > 60 ? '.4rem 0' : '.75rem 0';
+    });
+
+    // ── Cierra menú móvil al hacer clic en un enlace de nav ──
+    document.querySelectorAll('#navMenu .nav-link').forEach(function(link) {
+      link.addEventListener('click', function() {
+        var navMenu = document.getElementById('navMenu');
+        if (navMenu && navMenu.classList.contains('show')) {
+          var toggler = document.querySelector('.navbar-toggler');
+          if (toggler) toggler.click();
+        }
+      });
+    });
+  }
+
+  // El fetch llama renderPage() cuando termina (ver site-config arriba).
+  document.addEventListener('DOMContentLoaded', function() {});
+
+  /* ── Formulario WhatsApp ── */
+  function enviarWA(e) {
+    e.preventDefault();
+    var nombre  = (document.getElementById('wa-nombre').value  || '').trim();
+    var tema    = (document.getElementById('wa-tema').value    || 'Consulta general').trim();
+    var mensaje = (document.getElementById('wa-mensaje').value || '').trim();
+    var texto = 'Hola' + (nombre ? ', mi nombre es ' + nombre : '') +
+                '. Consulta sobre: ' + tema + (mensaje ? '. ' + mensaje : '.');
+    window.open('https://wa.me/' + CONFIG.contacto.whatsapp + '?text=' + encodeURIComponent(texto), '_blank', 'noopener,noreferrer');
+  }
+  </script>
+  </script>
+  <link href="https://cdn.jsdelivr.net/npm/@n8n/chat/dist/style.css" rel="stylesheet" />
+
+<!--<script type="module">
+  import { createChat } from 'https://cdn.jsdelivr.net/npm/@n8n/chat/dist/chat.bundle.es.js';
+
+  createChat({
+    webhookUrl: 'https://stunning-disprove-obstacle.ngrok-free.dev/webhook/bbc28bdc-8c2c-4ed9-b4bc-f22b2fa0219f/chat',
+    showWelcomeScreen: true,
+    defaultLanguage: 'en',
+    initialMessages: [
+      '¡Hola! 👋',
+      'Soy el asistente virtual. ¿En qué puedo ayudarte hoy?'
+    ],
+    i18n: {
+      en: {
+        title: '¡Hola! 👋',
+        subtitle: '¿En qué podemos ayudarte hoy?',
+        footer: '',
+        getStarted: 'Iniciar conversación',
+        inputPlaceholder: 'Escribe tu mensaje...'
+      }
+    }
+  });
+</script>-->
+
+</body>
+</html>
