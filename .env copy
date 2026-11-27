@@ -1,0 +1,21 @@
+# ── Configuración del servidor San Antonio ──
+# Copia este archivo como ".env" en la raíz del proyecto y completa los valores.
+# NUNCA incluyas el .env real en un ZIP, repositorio ni entrega.
+
+# Contraseña del panel de administración (obligatoria para habilitar escrituras).
+# Usa una contraseña larga y única. Mínimo 12 caracteres recomendado.
+ADMIN_PASSWORD=
+
+# Puerto del servidor (por defecto 3000)
+# PORT=3000
+
+# 0.0.0.0 permite abrir la app desde la IP de esta PC en la red (192.168.100.113)
+HOST=0.0.0.0
+
+# PostgreSQL
+PGHOST=127.0.0.1
+PGPORT=5432
+PGDATABASE=san_antonio
+PGUSER=postgres
+PGPASSWORD=postgres
+

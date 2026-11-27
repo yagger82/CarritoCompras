@@ -44,11 +44,24 @@
     var compacto = s.replace(/[\s().-]/g, '');
     if (!/^\+?\d+$/.test(compacto)) return null;
 
-    var internacional = compacto.charAt(0) === '+' || /^00/.test(compacto);
-    var digitos = compacto.replace(/^\+/, '').replace(/^00/, '');
+    // 1) Prefijo internacional explícito: el código de país se conserva.
+    //    Se procesa antes de cualquier conversión local a 595.
+    if (compacto.charAt(0) === '+') {
+      var conMas = compacto.slice(1);
+      if (!/^\d{8,15}$/.test(conMas) || conMas.charAt(0) === '0') return null;
+      return conMas;
+    }
+    if (/^00/.test(compacto)) {
+      var conCeroCero = compacto.slice(2);
+      if (!/^\d{8,15}$/.test(conCeroCero) || conCeroCero.charAt(0) === '0') return null;
+      return conCeroCero;
+    }
+
+    // 2) Sin prefijo internacional: solo se admite el formato paraguayo
+    //    local (0XXXXXXXXX) o el 595XXXXXXXXX ya escrito.
+    var digitos = compacto;
     if (!/^\d{6,15}$/.test(digitos)) return null;
 
-    // Formatos locales paraguayos.
     if (digitos.charAt(0) === '0') {
       if (digitos.length === 9 || digitos.length === 10) digitos = '595' + digitos.slice(1);
       else return null;
@@ -61,11 +74,7 @@
       return digitos;
     }
 
-    // Otros países: exigir que el usuario haya escrito el prefijo internacional.
-    if (!internacional) return null;
-    if (digitos.length < 8 || digitos.length > 15) return null;
-    if (digitos.charAt(0) === '0') return null;
-    return digitos;
+    return null;
   }
 
   /** Número listo para mostrar, o '' si no es válido. */

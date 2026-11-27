@@ -20,6 +20,7 @@
     carrito: null,
     cargando: false,
     registrando: false,
+    recuperando: false,
     vaciando: false,
     preciosCambiados: false,
   };
@@ -493,20 +494,47 @@
 
   /** Recupera el pedido existente usando el mismo token, sin crear otro. */
   function recuperarPedido() {
-    if (estado.registrando) return Promise.resolve();
+    if (estado.registrando || estado.recuperando) return Promise.resolve();
+    estado.recuperando = true;
+    var boton = document.getElementById('btn-recuperar-pedido');
+    if (boton) {
+      boton.disabled = true;
+      boton.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Recuperando…';
+    }
+
     return enCola(async function () {
-      var c = estado.carrito;
-      var token = c && c.token;
-      if (!token) return;
       try {
+        var c = estado.carrito;
+        var token = c && c.token;
+        if (!token) {
+          mostrarAviso('No hay un carrito para recuperar.', 'error');
+          return;
+        }
+
         var resp = await peticion('POST', '/api/carritos/' + token + '/pedido', {});
+        if (!resp || !resp.numero_pedido) {
+          mostrarAviso('La tienda no devolvió el número del pedido. Intenta de nuevo.', 'error');
+          return;
+        }
+
+        // Reutiliza la vista de confirmación y abre el modal. Solo se limpia
+        // el token cuando el número ya está visible para el cliente.
+        if (!(await mostrarExitoPedido(resp))) {
+          mostrarAviso('El pedido se recuperó, pero no se pudo mostrar la confirmación. Intenta de nuevo.', 'error');
+          return;
+        }
+
         guardarToken(null);
         estado.carrito = null;
         renderPanel();
         refrescarTarjetas();
-        mostrarExitoPedido(resp);
       } catch (e) {
-        mostrarAviso('No se pudo recuperar el pedido: ' + e.message, 'error');
+        mostrarAviso('No se pudo recuperar el pedido: ' + e.message + ' Intenta de nuevo.', 'error');
+      } finally {
+        estado.recuperando = false;
+        // Si falló, el panel sigue en estado «convertido» y vuelve a habilitar
+        // el botón para reintentar con el mismo token.
+        if (estado.carrito) renderPanel();
       }
     });
   }
@@ -696,12 +724,21 @@
         var cuerpo = Object.assign({}, datos, { precios_confirmados: preciosConfirmados(actual) });
         try {
           var resp = await peticion('POST', '/api/carritos/' + token + '/pedido', cuerpo);
+          if (!resp || !resp.numero_pedido) {
+            avisoErrorPedido('El pedido se registró, pero la tienda no devolvió el número. ' +
+              'Conservamos tu carrito para reintentar sin duplicarlo.');
+            return;
+          }
+          if (!(await mostrarExitoPedido(resp))) {
+            avisoErrorPedido('El pedido se registró, pero no se pudo mostrar la confirmación. ' +
+              'Conservamos tu carrito para reintentar sin duplicarlo.');
+            return;
+          }
           guardarToken(null);
           estado.carrito = null;
           estado.preciosCambiados = false;
           renderPanel();
           refrescarTarjetas();
-          mostrarExitoPedido(resp);
         } catch (e) {
           if (e.codigo === 'precio_cambiado') {
             // El resumen que devuelve el servidor es la versión vigente.
@@ -793,12 +830,75 @@
     });
   }
 
+  function abrirModalConfirmacion() {
+    return new Promise(function (resolve) {
+      var el = document.getElementById('modalPedido');
+      if (!el) { resolve(false); return; }
+      // El modal ya está visible con la confirmación preparada.
+      if (el.classList.contains('show')) { resolve(true); return; }
+      if (!window.bootstrap || !window.bootstrap.Modal) { resolve(false); return; }
+
+      var resuelto = false;
+      var esperaCancelacion = null;
+      var esperaMaxima = null;
+
+      function limpiar() {
+        el.removeEventListener('shown.bs.modal', alMostrar);
+        el.removeEventListener('show.bs.modal', alIntentar);
+        if (esperaCancelacion) {
+          clearTimeout(esperaCancelacion);
+          esperaCancelacion = null;
+        }
+        if (esperaMaxima) {
+          clearTimeout(esperaMaxima);
+          esperaMaxima = null;
+        }
+      }
+
+      function terminar(valor) {
+        if (resuelto) return;
+        resuelto = true;
+        limpiar();
+        resolve(valor);
+      }
+
+      function alMostrar() {
+        terminar(true);
+      }
+
+      function alIntentar(evento) {
+        // show.bs.modal es cancelable. Se comprueba después de que corran
+        // todos los listeners para detectar un preventDefault() externo.
+        esperaCancelacion = setTimeout(function () {
+          esperaCancelacion = null;
+          if (evento.defaultPrevented) terminar(false);
+        }, 0);
+      }
+
+      el.addEventListener('shown.bs.modal', alMostrar);
+      el.addEventListener('show.bs.modal', alIntentar);
+
+      // Si Bootstrap nunca dispara shown ni show, no dejar la promesa colgada.
+      esperaMaxima = setTimeout(function () {
+        esperaMaxima = null;
+        terminar(false);
+      }, 5000);
+
+      try {
+        window.bootstrap.Modal.getOrCreateInstance(el).show();
+      } catch (e) {
+        terminar(false);
+      }
+    });
+  }
+
   function mostrarExitoPedido(resp) {
     var contenido = document.getElementById('pedido-contenido');
     var exito = document.getElementById('pedido-exito');
-    if (!contenido || !exito) return;
+    if (!contenido || !exito) return false;
 
     var numero = resp && resp.numero_pedido ? String(resp.numero_pedido) : '';
+    if (!numero) return false;
     var total = resp && resp.total !== undefined && resp.total !== null
       ? formatoMonto(resp.total, resp.moneda) : null;
     var estadoTexto = estadoPedidoTexto(resp && resp.estado);
@@ -814,19 +914,15 @@
         '<i class="bi bi-whatsapp me-1" aria-hidden="true"></i>Enviar por WhatsApp</a>'
       : '<p class="small text-muted mt-2 mb-0">WhatsApp no está disponible en este momento. ' +
         'El número de pedido queda visible y se puede copiar.</p>';
-    var botonCopiar = numero
-      ? '<button type="button" class="btn btn-outline-secondary px-4" id="btn-copiar-pedido">' +
-        '<i class="bi bi-clipboard me-1" aria-hidden="true"></i>Copiar número</button>'
-      : '';
+    var botonCopiar = '<button type="button" class="btn btn-outline-secondary px-4" id="btn-copiar-pedido">' +
+      '<i class="bi bi-clipboard me-1" aria-hidden="true"></i>Copiar número</button>';
 
     exito.innerHTML =
       '<div class="pedido-exito">' +
         '<div class="icon-ok"><i class="bi bi-check-lg" aria-hidden="true"></i></div>' +
         '<h3 class="h5 mb-2">Pedido registrado</h3>' +
-        (numero
-          ? '<p class="mb-1 text-muted small">Número de pedido</p>' +
-            '<p class="pedido-numero mb-2" id="pedido-numero-exito">' + escaparHtml(numero) + '</p>'
-          : '<p class="mb-2 text-danger">No se recibió el número de pedido. Contacta a la tienda.</p>') +
+        '<p class="mb-1 text-muted small">Número de pedido</p>' +
+        '<p class="pedido-numero mb-2" id="pedido-numero-exito">' + escaparHtml(numero) + '</p>' +
         '<p class="mb-2"><span class="badge bg-warning text-dark">' + escaparHtml(estadoTexto) + '</span></p>' +
         (total ? '<p class="mb-2">Importe: <strong>' + escaparHtml(total) + '</strong></p>' : '') +
         '<p class="text-muted small mb-3">' + escaparHtml(avisoPago) + '</p>' +
@@ -840,9 +936,11 @@
     exito.classList.remove('d-none');
 
     var btnCopiar = document.getElementById('btn-copiar-pedido');
-    if (btnCopiar && numero) {
+    if (btnCopiar) {
       btnCopiar.addEventListener('click', function () { copiarNumeroPedido(numero, btnCopiar); });
     }
+
+    return abrirModalConfirmacion();
   }
 
   function restaurarModalPedido() {
