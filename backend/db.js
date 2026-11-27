@@ -96,12 +96,14 @@ async function armarConfig(panel) {
     WHERE empresa_id = $1 ORDER BY orden
   `, [empId]);
 
+  // Claves normalizadas (facebook, instagram, tiktok…). El formato público de
+  // /config mantiene las mismas claves de siempre: facebook, instagram, tiktok.
   const redMap = {};
   redes.forEach(r => {
-    const key = String(r.plataforma || '').toLowerCase();
-    const url = r.url || '';
-    if (panel) redMap[key] = url;
-    else redMap[key] = (r.activo && url && url !== '#') ? url : '#';
+    const key = String(r.plataforma || '').trim().toLowerCase();
+    const url = r.url == null ? '' : String(r.url).trim();
+    const enlaceValido = url !== '' && url !== '#';
+    redMap[key] = (panel || (r.activo && enlaceValido)) ? url : '#';
   });
 
   // Horarios
@@ -208,11 +210,15 @@ async function armarConfig(panel) {
 
   // productos: array con campo categoria=slug.
   // El precio público solo viaja si el producto está activo, tiene importe y mostrar_precio.
+  // `producto_id` es siempre el id numérico de PostgreSQL: es el identificador que
+  // usan las operaciones del carrito. `id` conserva el contrato anterior (el slug
+  // antiguo en algunos productos), por compatibilidad.
   const productos = productosDb.map(p => {
     const bruto = precioNum(p.precio);
     const visible = (p.mostrar_precio && bruto != null) ? bruto : null;
     return {
       id:             panel ? p.id : (p.slug_legacy || String(p.id)),
+      producto_id:    p.id,
       nombre:         p.nombre,
       descripcion:    p.descripcion || '',
       categoria:      p.categoria_slug || '',
@@ -256,7 +262,7 @@ async function armarConfig(panel) {
     contacto: {
       direccion:  emp.direccion   || '',
       telefono:   telRow.valor    || '',
-      whatsapp:   waRow.valor     || '',
+      whatsapp:   (waRow.valor || telRow.valor || ''),
       email:      emailRow.valor  || '',
       facebook:   redMap['facebook']  || '#',
       instagram:  redMap['instagram'] || '#',
@@ -477,132 +483,388 @@ async function getConfigAdmin() {
   return { emp, dir, contactos, hors, redes, portada: portadaRow, stats, testis };
 }
 
+/* ── Error de validación de la configuración administrativa ── */
+class ErrorConfig extends Error {
+  constructor(mensaje) {
+    super(mensaje);
+    this.codigoValidacion = 'config_invalida';
+  }
+}
+
+function esObjetoPlano(v) {
+  return v != null && typeof v === 'object' && !Array.isArray(v);
+}
+
+function revisarTexto(valor, campo, maximo, opcional) {
+  if (valor === undefined) return;
+  if (valor === null) {
+    if (opcional) return;
+    throw new ErrorConfig(`"${campo}" no puede ser nulo.`);
+  }
+  if (typeof valor !== 'string') throw new ErrorConfig(`"${campo}" debe ser texto.`);
+  if (valor.length > maximo) throw new ErrorConfig(`"${campo}" supera ${maximo} caracteres.`);
+  if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(valor)) {
+    throw new ErrorConfig(`"${campo}" contiene caracteres de control.`);
+  }
+}
+
+function revisarEntero(valor, campo, minimo, maximo) {
+  if (valor === undefined || valor === null || valor === '') return;
+  const n = Number(valor);
+  if (!Number.isInteger(n) || n < minimo || n > maximo) {
+    throw new ErrorConfig(`"${campo}" debe ser un entero entre ${minimo} y ${maximo}.`);
+  }
+}
+
+/**
+ * Valida la forma del payload de POST /config ANTES de abrir la transacción.
+ * Solo se valida lo que llega: las secciones omitidas se dejan intactas.
+ */
+function validarConfigGeneral(data) {
+  if (!esObjetoPlano(data)) throw new ErrorConfig('La configuración debe enviarse en un objeto JSON.');
+
+  if (data.empresa !== undefined) {
+    const e = data.empresa;
+    if (!esObjetoPlano(e)) throw new ErrorConfig('"empresa" debe ser un objeto.');
+    revisarTexto(e.nombre, 'empresa.nombre', 100, false);
+    if (e.nombre !== undefined && !String(e.nombre).trim()) {
+      throw new ErrorConfig('"empresa.nombre" es obligatorio.');
+    }
+    revisarTexto(e.razon_social, 'empresa.razon_social', 150, true);
+    revisarTexto(e.ruc, 'empresa.ruc', 30, true);
+    revisarTexto(e.slogan, 'empresa.slogan', 200, true);
+    revisarTexto(e.descripcion, 'empresa.descripcion', 4000, true);
+    revisarTexto(e.logo_icon, 'empresa.logo_icon', 80, true);
+    if (e.logo_icon !== undefined && e.logo_icon !== null && e.logo_icon !== ''
+        && !/^bi-[a-z0-9-]{1,60}$/.test(e.logo_icon)) {
+      throw new ErrorConfig('"empresa.logo_icon" debe ser una clase de Bootstrap Icons.');
+    }
+    revisarEntero(e.fundacion, 'empresa.fundacion', 1800, 2100);
+  }
+
+  if (data.contacto !== undefined) {
+    const c = data.contacto;
+    if (!esObjetoPlano(c)) throw new ErrorConfig('"contacto" debe ser un objeto.');
+    revisarTexto(c.direccion, 'contacto.direccion', 200, true);
+    revisarTexto(c.telefono, 'contacto.telefono', 40, true);
+    revisarTexto(c.whatsapp, 'contacto.whatsapp', 40, true);
+    revisarTexto(c.email, 'contacto.email', 200, true);
+    revisarTexto(c.facebook, 'contacto.facebook', 500, true);
+    revisarTexto(c.instagram, 'contacto.instagram', 500, true);
+    revisarTexto(c.tiktok, 'contacto.tiktok', 500, true);
+    if (c.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) {
+      throw new ErrorConfig('"contacto.email" no tiene un formato válido.');
+    }
+  }
+
+  if (data.horarios !== undefined) {
+    const h = data.horarios;
+    if (!esObjetoPlano(h)) throw new ErrorConfig('"horarios" debe ser un objeto.');
+    for (const clave of ['semana', 'domingo']) {
+      if (h[clave] === undefined) continue;
+      const b = h[clave];
+      if (!esObjetoPlano(b)) throw new ErrorConfig(`"horarios.${clave}" debe ser un objeto.`);
+      revisarTexto(b.dias, `horarios.${clave}.dias`, 30, true);
+      revisarTexto(b.apertura, `horarios.${clave}.apertura`, 20, true);
+      revisarTexto(b.cierre, `horarios.${clave}.cierre`, 20, true);
+      if (b.apertura && parseHora(b.apertura) == null) {
+        throw new ErrorConfig(`"horarios.${clave}.apertura" no es una hora válida.`);
+      }
+      if (b.cierre && parseHora(b.cierre) == null) {
+        throw new ErrorConfig(`"horarios.${clave}.cierre" no es una hora válida.`);
+      }
+    }
+  }
+
+  if (data.hero !== undefined) {
+    const g = data.hero;
+    if (!esObjetoPlano(g)) throw new ErrorConfig('"hero" debe ser un objeto.');
+    revisarTexto(g.badge, 'hero.badge', 120, true);
+    revisarTexto(g.titulo, 'hero.titulo', 300, true);
+    revisarTexto(g.descripcion, 'hero.descripcion', 4000, true);
+    revisarTexto(g.imagen_url, 'hero.imagen_url', 1000, true);
+  }
+
+  if (data.redes_sociales !== undefined) {
+    const r = data.redes_sociales;
+    if (!esObjetoPlano(r)) throw new ErrorConfig('"redes_sociales" debe ser un objeto.');
+    for (const [plataforma, url] of Object.entries(r)) {
+      if (!/^[a-z0-9_-]{1,40}$/i.test(plataforma)) {
+        throw new ErrorConfig(`La red social "${plataforma}" tiene un nombre no admitido.`);
+      }
+      revisarTexto(url, `redes_sociales.${plataforma}`, 500, true);
+    }
+  }
+
+  if (data.estadisticas !== undefined) {
+    if (!Array.isArray(data.estadisticas)) throw new ErrorConfig('"estadisticas" debe ser una lista.');
+    if (data.estadisticas.length > 12) throw new ErrorConfig('"estadisticas" admite como máximo 12 elementos.');
+    data.estadisticas.forEach((s, i) => {
+      if (!esObjetoPlano(s)) throw new ErrorConfig(`"estadisticas[${i}]" debe ser un objeto.`);
+      revisarTexto(s.numero, `estadisticas[${i}].numero`, 20, true);
+      revisarTexto(s.label, `estadisticas[${i}].label`, 80, false);
+      if (s.label !== undefined && !String(s.label).trim()) {
+        throw new ErrorConfig(`"estadisticas[${i}].label" es obligatorio.`);
+      }
+    });
+  }
+
+  if (data.testimonios !== undefined) {
+    if (!Array.isArray(data.testimonios)) throw new ErrorConfig('"testimonios" debe ser una lista.');
+    if (data.testimonios.length > 20) throw new ErrorConfig('"testimonios" admite como máximo 20 elementos.');
+    data.testimonios.forEach((t, i) => {
+      if (!esObjetoPlano(t)) throw new ErrorConfig(`"testimonios[${i}]" debe ser un objeto.`);
+      revisarTexto(t.nombre, `testimonios[${i}].nombre`, 100, true);
+      revisarTexto(t.rol, `testimonios[${i}].rol`, 80, true);
+      revisarTexto(t.iniciales, `testimonios[${i}].iniciales`, 4, true);
+      revisarTexto(t.texto, `testimonios[${i}].texto`, 2000, true);
+      if (t.estrellas !== undefined && t.estrellas !== null && t.estrellas !== '') {
+        const n = Number(t.estrellas);
+        if (!Number.isFinite(n) || n < 0 || n > 5) {
+          throw new ErrorConfig(`"testimonios[${i}].estrellas" debe estar entre 0 y 5.`);
+        }
+      }
+      if (t.activo !== undefined && typeof t.activo !== 'boolean') {
+        throw new ErrorConfig(`"testimonios[${i}].activo" debe ser booleano.`);
+      }
+    });
+  }
+
+  return true;
+}
+
+/* Enlace social: vacío o '#' se considera desactivado. */
+function urlRedActiva(url) {
+  const limpio = url == null ? '' : String(url).trim();
+  return limpio !== '' && limpio !== '#';
+}
+
+/**
+ * Guarda la configuración general en UNA sola conexión y UNA sola transacción.
+ * Todas las lecturas internas (decidir si actualiza o inserta) usan el mismo
+ * cliente para ver sus propias escrituras. Ante cualquier fallo: ROLLBACK.
+ *
+ * Semántica de secciones omitidas: si una sección no viene en el payload,
+ * no se toca. Si viene, sus campos se escriben tal como llegan; un contacto
+ * o una red con valor vacío se desactiva explícitamente.
+ */
 async function guardarConfigAdmin(data) {
-  const empId = (await queryOne('SELECT id FROM empresa WHERE activo=TRUE ORDER BY id LIMIT 1'))?.id;
-  if (!empId) throw new Error('No hay empresa configurada');
+  validarConfigGeneral(data);
 
-  const { empresa: e, contacto: c, horarios: h, hero, estadisticas, testimonios, redes_sociales } = data;
+  const client = await pool.connect();
+  let enTransaccion = false;
+  try {
+    await client.query('BEGIN');
+    enTransaccion = true;
 
-  // Empresa
+    const empRow = await client.query(
+      'SELECT id FROM empresa WHERE activo = TRUE ORDER BY id LIMIT 1 FOR UPDATE'
+    );
+    const empId = empRow.rows[0] ? empRow.rows[0].id : null;
+    if (!empId) throw new Error('No hay empresa configurada');
+
+    const { empresa: e, contacto: c, horarios: h, hero, estadisticas, testimonios, redes_sociales } = data;
+
+    // ── Empresa ──
     if (e) {
-    await query(`UPDATE empresa SET nombre=$1, razon_social=$2, ruc=$3, slogan=$4, descripcion=$5,
-      logo_icon=$6, fundacion=$7 WHERE id=$8`,
-      [e.nombre, e.razon_social || null, e.ruc || null, e.slogan||null, e.descripcion||null,
-       e.logo_icon||'bi-book-half', e.fundacion||1998, empId]);
-  }
-
-  // Dirección
-  if (c && c.direccion !== undefined) {
-    const dir = await queryOne('SELECT id FROM direccion_empresa WHERE empresa_id=$1 LIMIT 1', [empId]);
-    if (dir) {
-      await query('UPDATE direccion_empresa SET direccion=$1 WHERE id=$2', [c.direccion, dir.id]);
-    } else {
-      await query('INSERT INTO direccion_empresa (empresa_id, direccion, activo) VALUES ($1,$2,TRUE)', [empId, c.direccion]);
-    }
-  }
-
-  // Contactos: actualizar por tipo
-  if (c) {
-    const updateContacto = async (tipo, valor, esWa, esEmail) => {
-      const existing = await queryOne(
-        'SELECT id FROM contacto_empresa WHERE empresa_id=$1 AND tipo=$2 ORDER BY id LIMIT 1',
-        [empId, tipo]
+      const actual = (await client.query('SELECT * FROM empresa WHERE id=$1 FOR UPDATE', [empId])).rows[0];
+      const pick = (clave, columna, defecto) =>
+        (e[clave] !== undefined ? e[clave] : (actual[columna] != null ? actual[columna] : defecto));
+      await client.query(
+        `UPDATE empresa SET nombre=$1, razon_social=$2, ruc=$3, slogan=$4, descripcion=$5,
+           logo_icon=$6, fundacion=$7 WHERE id=$8`,
+        [
+          e.nombre !== undefined ? String(e.nombre).trim() : actual.nombre,
+          pick('razon_social', 'razon_social', null),
+          pick('ruc', 'ruc', null),
+          pick('slogan', 'slogan', null),
+          pick('descripcion', 'descripcion', null),
+          e.logo_icon ? e.logo_icon : (actual.logo_icon || 'bi-book-half'),
+          (e.fundacion === undefined || e.fundacion === '' || e.fundacion === null)
+            ? actual.fundacion : Number(e.fundacion),
+          empId,
+        ]
       );
-      if (existing) {
-        await query('UPDATE contacto_empresa SET valor=$1 WHERE id=$2', [valor, existing.id]);
+    }
+
+    // ── Dirección ──
+    if (c && c.direccion !== undefined) {
+      const dir = await client.query(
+        'SELECT id FROM direccion_empresa WHERE empresa_id=$1 ORDER BY id LIMIT 1 FOR UPDATE',
+        [empId]
+      );
+      const valor = c.direccion ? String(c.direccion).trim() : '';
+      if (dir.rows[0]) {
+        if (valor === '') {
+          await client.query('UPDATE direccion_empresa SET activo=FALSE WHERE id=$1', [dir.rows[0].id]);
+        } else {
+          await client.query(
+            'UPDATE direccion_empresa SET direccion=$1, activo=TRUE WHERE id=$2',
+            [valor, dir.rows[0].id]
+          );
+        }
+      } else if (valor !== '') {
+        await client.query(
+          'INSERT INTO direccion_empresa (empresa_id, direccion, activo) VALUES ($1,$2,TRUE)',
+          [empId, valor]
+        );
+      }
+    }
+
+    // ── Contactos (teléfono, WhatsApp, correo) ──
+    // Omitir el campo no lo toca. Enviarlo vacío lo desactiva (no se borra).
+    if (c) {
+      const guardarContacto = async (tipo, valor, esWa, orden) => {
+        if (valor === undefined) return;
+        const limpio = valor ? String(valor).trim() : '';
+        const fila = await client.query(
+          'SELECT id FROM contacto_empresa WHERE empresa_id=$1 AND tipo=$2 ORDER BY id LIMIT 1 FOR UPDATE',
+          [empId, tipo]
+        );
+        if (fila.rows[0]) {
+          await client.query(
+            'UPDATE contacto_empresa SET valor=$1, es_whatsapp=$2, activo=$3, orden=$4 WHERE id=$5',
+            [limpio, esWa, limpio !== '', orden, fila.rows[0].id]
+          );
+        } else if (limpio !== '') {
+          await client.query(
+            `INSERT INTO contacto_empresa (empresa_id, tipo, valor, es_whatsapp, activo, orden)
+             VALUES ($1,$2,$3,$4,TRUE,$5)`,
+            [empId, tipo, limpio, esWa, orden]
+          );
+        }
+      };
+      await guardarContacto('telefono', c.telefono, false, 1);
+      await guardarContacto('whatsapp', c.whatsapp, true, 2);
+      await guardarContacto('email', c.email, false, 3);
+    }
+
+    // ── Horarios ──
+    if (h) {
+      for (const [dias, apertura, cierre, diaSemana, orden] of [
+        [h.semana ? h.semana.dias : undefined, h.semana ? h.semana.apertura : undefined,
+         h.semana ? h.semana.cierre : undefined, 9, 1],
+        [h.domingo ? h.domingo.dias : undefined, h.domingo ? h.domingo.apertura : undefined,
+         h.domingo ? h.domingo.cierre : undefined, 6, 2],
+      ]) {
+        if (dias === undefined && apertura === undefined && cierre === undefined) continue;
+        const existente = await client.query(
+          'SELECT id FROM horario_atencion WHERE empresa_id=$1 AND dia_semana=$2 ORDER BY id LIMIT 1 FOR UPDATE',
+          [empId, diaSemana]
+        );
+        const ap = parseHora(apertura);
+        const ci = parseHora(cierre);
+        const textoDias = dias ? String(dias).trim() : null;
+        const vacio = !textoDias && !ap && !ci;
+        if (existente.rows[0]) {
+          await client.query(
+            `UPDATE horario_atencion
+               SET etiqueta=$1, apertura=$2, cierre=$3, cerrado=$4, activo=$5, orden=$6
+             WHERE id=$7`,
+            [textoDias, ap, ci, vacio, !vacio, orden, existente.rows[0].id]
+          );
+        } else if (!vacio) {
+          await client.query(
+            `INSERT INTO horario_atencion
+               (empresa_id, dia_semana, etiqueta, apertura, cierre, cerrado, activo, orden)
+             VALUES ($1,$2,$3,$4,$5,FALSE,TRUE,$6)`,
+            [empId, diaSemana, textoDias, ap, ci, orden]
+          );
+        }
+      }
+    }
+
+    // ── Redes sociales ──
+    // Contrato único (el mismo que usa el formulario del panel): { facebook, instagram, tiktok }.
+    // Un enlace vacío o '#' queda inactivo y su icono se oculta en la web pública.
+    // No se borran filas: se desactivan.
+    if (redes_sociales) {
+      let orden = 1;
+      for (const [plataforma, url] of Object.entries(redes_sociales)) {
+        const limpio = url ? String(url).trim() : '';
+        const activo = urlRedActiva(limpio);
+        const fila = await client.query(
+          'SELECT id FROM red_social WHERE empresa_id=$1 AND LOWER(plataforma)=LOWER($2) ORDER BY id LIMIT 1 FOR UPDATE',
+          [empId, plataforma]
+        );
+        if (fila.rows[0]) {
+          await client.query(
+            'UPDATE red_social SET url=$1, activo=$2, orden=$3 WHERE id=$4',
+            [limpio || '#', activo, orden, fila.rows[0].id]
+          );
+        } else if (limpio !== '') {
+          await client.query(
+            'INSERT INTO red_social (empresa_id, plataforma, url, activo, orden) VALUES ($1,$2,$3,$4,$5)',
+            [empId, plataforma, limpio, activo, orden]
+          );
+        }
+        orden += 1;
+      }
+    }
+
+    // ── Portada / Hero ──
+    if (hero) {
+      const ph = await client.query(
+        'SELECT id FROM portada WHERE empresa_id=$1 ORDER BY id LIMIT 1 FOR UPDATE',
+        [empId]
+      );
+      if (ph.rows[0]) {
+        await client.query(
+          'UPDATE portada SET badge=$1, titulo=$2, descripcion=$3, imagen_url=$4 WHERE id=$5',
+          [hero.badge || null, hero.titulo || null, hero.descripcion || null, hero.imagen_url || null, ph.rows[0].id]
+        );
       } else {
-        await query(`INSERT INTO contacto_empresa (empresa_id, tipo, valor, es_whatsapp, activo, orden)
-          VALUES ($1,$2,$3,$4,TRUE,$5)`,
-          [empId, tipo, valor, esWa, esEmail ? 3 : (esWa ? 2 : 1)]);
-      }
-    };
-    if (c.telefono) await updateContacto('telefono', c.telefono, false, false);
-    if (c.whatsapp) await updateContacto('whatsapp', c.whatsapp, true, false);
-    if (c.email)    await updateContacto('email',    c.email,    false, true);
-  }
-
-  // Horarios
-  if (h) {
-    for (const [clave, dias, apertura, cierre, dia_semana] of [
-      ['semana',  h.semana?.dias,   h.semana?.apertura,  h.semana?.cierre,  9],
-      ['domingo', h.domingo?.dias,  h.domingo?.apertura, h.domingo?.cierre, 6],
-    ]) {
-      const existing = await queryOne(
-        'SELECT id FROM horario_atencion WHERE empresa_id=$1 AND dia_semana=$2 LIMIT 1',
-        [empId, dia_semana]
-      );
-      const ap = parseHora(apertura);
-      const ci = parseHora(cierre);
-      const vacio = !dias && !ap && !ci;
-
-      if (existing) {
-        await query(`UPDATE horario_atencion
-          SET etiqueta=$1, apertura=$2, cierre=$3, cerrado=$4, activo=$5 WHERE id=$6`,
-          [vacio ? null : (dias || null), vacio ? null : ap, vacio ? null : ci, vacio, !vacio, existing.id]);
-      } else if (dias && !vacio) {
-        await query(`INSERT INTO horario_atencion (empresa_id, dia_semana, etiqueta, apertura, cierre, cerrado, activo, orden)
-          VALUES ($1,$2,$3,$4,$5,FALSE,TRUE,$6)`,
-          [empId, dia_semana, dias, ap, ci, dia_semana === 9 ? 1 : 2]);
+        await client.query(
+          'INSERT INTO portada (empresa_id, badge, titulo, descripcion, imagen_url, activo) VALUES ($1,$2,$3,$4,$5,TRUE)',
+          [empId, hero.badge || null, hero.titulo || null, hero.descripcion || null, hero.imagen_url || null]
+        );
       }
     }
-  }
 
-  // Redes sociales
-  if (redes_sociales) {
-    for (const [plat, url] of Object.entries(redes_sociales)) {
-      const existing = await queryOne(
-        'SELECT id FROM red_social WHERE empresa_id=$1 AND LOWER(plataforma)=LOWER($2) LIMIT 1',
-        [empId, plat]
-      );
-      const activa = url && url !== '#';
-      if (existing) {
-        await query('UPDATE red_social SET url=$1, activo=$2 WHERE id=$3', [url||'#', activa, existing.id]);
-      } else {
-        await query('INSERT INTO red_social (empresa_id, plataforma, url, activo, orden) VALUES ($1,$2,$3,$4,$5)',
-          [empId, plat, url||'#', activa, 99]);
+    // ── Estadísticas ──
+    if (estadisticas) {
+      await client.query('DELETE FROM estadistica WHERE empresa_id=$1', [empId]);
+      for (const [i, s] of estadisticas.entries()) {
+        await client.query(
+          'INSERT INTO estadistica (empresa_id, numero, label, activo, orden) VALUES ($1,$2,$3,TRUE,$4)',
+          [empId, s.numero || '–', s.label || '', i]
+        );
       }
     }
-  }
 
-  // Portada / Hero
-  if (hero) {
-    const ph = await queryOne('SELECT id FROM portada WHERE empresa_id=$1 LIMIT 1', [empId]);
-    if (ph) {
-      await query('UPDATE portada SET badge=$1, titulo=$2, descripcion=$3, imagen_url=$4 WHERE id=$5',
-        [hero.badge||null, hero.titulo||null, hero.descripcion||null, hero.imagen_url||null, ph.id]);
-    } else {
-      await query('INSERT INTO portada (empresa_id, badge, titulo, descripcion, imagen_url, activo) VALUES ($1,$2,$3,$4,$5,TRUE)',
-        [empId, hero.badge||null, hero.titulo||null, hero.descripcion||null, hero.imagen_url||null]);
+    // ── Testimonios ──
+    if (testimonios) {
+      await client.query('DELETE FROM testimonio WHERE empresa_id=$1', [empId]);
+      for (const [i, t] of testimonios.entries()) {
+        const estrellas = (t.estrellas === undefined || t.estrellas === null || t.estrellas === '')
+          ? null : Number(t.estrellas);
+        await client.query(
+          `INSERT INTO testimonio
+             (empresa_id, nombre, rol, iniciales, estrellas, texto, activo, orden)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+          [empId, t.nombre || null, t.rol || null, t.iniciales || null,
+           estrellas, t.texto || null, t.activo !== false, i]
+        );
+      }
     }
-  }
 
-  // Estadísticas
-  if (estadisticas) {
-    await query('DELETE FROM estadistica WHERE empresa_id=$1', [empId]);
-    for (const [i, s] of estadisticas.entries()) {
-      await query('INSERT INTO estadistica (empresa_id, numero, label, activo, orden) VALUES ($1,$2,$3,TRUE,$4)',
-        [empId, s.numero||'–', s.label||'', i]);
+    await client.query('COMMIT');
+    enTransaccion = false;
+    return { ok: true };
+  } catch (error) {
+    if (enTransaccion) {
+      try { await client.query('ROLLBACK'); } catch (_) { /* la transacción ya no está abierta */ }
     }
+    throw error;
+  } finally {
+    client.release();
   }
-
-  // Testimonios
-  if (testimonios) {
-    await query('DELETE FROM testimonio WHERE empresa_id=$1', [empId]);
-    for (const [i, t] of testimonios.entries()) {
-      await query(`INSERT INTO testimonio
-        (empresa_id, nombre, rol, iniciales, estrellas, texto, activo, orden)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-        [empId, t.nombre||null, t.rol||null, t.iniciales||null,
-         t.estrellas||0, t.texto||null, t.activo !== false, i]);
-    }
-  }
-
-  return { ok: true };
 }
 
 module.exports = {
   pool, query, queryOne,
   getConfigPublico, getConfigPanel, getConfigAdmin, guardarConfigAdmin,
+  validarConfigGeneral, ErrorConfig,
   listarRubros,    obtenerRubro,    crearRubro,    actualizarRubro,    toggleRubro,
   listarCategorias,obtenerCategoria,crearCategoria,actualizarCategoria,toggleCategoria,
   listarProductos, obtenerProducto, crearProducto, actualizarProducto, toggleProducto,

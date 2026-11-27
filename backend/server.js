@@ -202,20 +202,20 @@ function validarProducto(d) {
   return null;
 }
 
-/* Validación del payload POST /config (config general) */
+/* Validación del payload POST /config (config general).
+ * La forma completa (tipos, longitudes, horas, enlaces sociales) la valida
+ * db.validarConfigGeneral dentro del mismo módulo que escribe. Aquí solo
+ * se revisan los enlaces con reglas de seguridad de URL que el panel usa. */
 function validarConfigGeneral(obj) {
   if (!obj || typeof obj !== 'object') return 'objeto requerido';
-  const e = obj.empresa;
-  if (e) {
-    if (e.nombre && typeof e.nombre !== 'string') return 'empresa.nombre debe ser texto';
-    if (e.logo_icon && !iconoValido(e.logo_icon)) return 'empresa.logo_icon inválido';
-    if (e.fundacion && (typeof e.fundacion !== 'number' || e.fundacion < 1800))
-      return 'empresa.fundacion inválido';
-  }
   if (obj.hero?.imagen_url && !urlSegura(obj.hero.imagen_url))
     return 'hero.imagen_url debe ser URL https';
-  if (obj.redes_sociales) {
-    for (const [, url] of Object.entries(obj.redes_sociales)) {
+  const redes = obj.redes_sociales;
+  if (redes !== undefined && (redes === null || typeof redes !== 'object' || Array.isArray(redes)))
+    return 'redes_sociales debe ser un objeto';
+  if (redes) {
+    for (const [plataforma, url] of Object.entries(redes)) {
+      if (!/^[a-z0-9_-]{1,40}$/i.test(plataforma)) return 'red social con nombre no admitido';
       if (url && url !== '#' && !urlSegura(url)) return 'URL de red social inválida';
     }
   }
@@ -318,6 +318,9 @@ const server = http.createServer(async (req, res) => {
       await db.guardarConfigAdmin(obj);
       return json(res, 200, { ok: true });
     } catch (e) {
+      if (e && e.codigoValidacion === 'config_invalida') {
+        return json(res, 400, { error: e.message, codigo: 'config_invalida' });
+      }
       console.error('[POST /config]', e.message);
       return json(res, 500, { error: 'Error al guardar' });
     }
