@@ -23,6 +23,9 @@
  * - DELETE /api/carritos/:token/items/:productoId
  * - DELETE /api/carritos/:token/items
  * - POST /api/carritos/:token/pedido
+ * - GET  /api/pedidos?q=&limite=   → bandeja de pedidos         (requiere sesión)
+ * - GET  /api/pedidos/:id          → detalle de un pedido       (requiere sesión)
+ * - POST /api/pedidos/:id/confirmar→ confirmar reserva          (requiere sesión)
  *
  * Variables de entorno (ver .env.example):
  *   ADMIN_PASSWORD, PORT, HOST, DATABASE_URL
@@ -542,6 +545,68 @@ const server = http.createServer(async (req, res) => {
     } catch (error) {
       return responderCarrito(error);
     }
+  }
+
+  /* ========================================================
+     API PEDIDOS (bandeja administrativa)
+     Todas requieren sesion. Solo aqui viajan los datos de
+     contacto del cliente; la landing publica nunca los expone.
+     ======================================================== */
+  if (url === '/api/pedidos' || url.startsWith('/api/pedidos/')) {
+    if (!auth) return json(res, 401, { error: 'No autenticado.' });
+
+    // GET /api/pedidos?q=...&limite=...
+    if (method === 'GET' && url === '/api/pedidos') {
+      const qs     = rawUrl.includes('?') ? new URLSearchParams(rawUrl.split('?')[1]) : null;
+      const q      = qs ? (qs.get('q') || '').slice(0, 40) : '';
+      const limite = qs && qs.get('limite') ? parseInt(qs.get('limite'), 10) : undefined;
+      try {
+        const pedidos = await db.listarPedidosAdmin(q, limite);
+        return json(res, 200, { pedidos });
+      } catch (e) {
+        console.error('[GET /api/pedidos]', e.message);
+        return responderDb(res, e);
+      }
+    }
+
+    // GET /api/pedidos/:id
+    const mPedidoId = url.match(/^\/api\/pedidos\/(\d+)$/);
+    if (mPedidoId && method === 'GET') {
+      const id = parsearId(mPedidoId[1]);
+      if (!id) return json(res, 400, { error: 'ID inv\u00e1lido' });
+      try {
+        const pedido = await db.obtenerPedidoAdmin(id);
+        return pedido ? json(res, 200, pedido) : json(res, 404, { error: 'Pedido no encontrado' });
+      } catch (e) {
+        console.error('[GET /api/pedidos/:id]', e.message);
+        return responderDb(res, e);
+      }
+    }
+
+    // POST /api/pedidos/:id/confirmar
+    const mConfirmar = url.match(/^\/api\/pedidos\/(\d+)\/confirmar$/);
+    if (mConfirmar && method === 'POST') {
+      const id = parsearId(mConfirmar[1]);
+      if (!id) return json(res, 400, { error: 'ID inv\u00e1lido' });
+      try {
+        const r = await db.confirmarPedidoAdmin(id);
+        if (r.ok) return json(res, 200, { ok: true, pedido: r.pedido });
+        if (r.motivo === 'no_encontrado') {
+          return json(res, 404, { error: 'Pedido no encontrado', codigo: r.motivo });
+        }
+        // 409: el pedido existe pero ya no está en un estado confirmable.
+        return json(res, 409, {
+          error: 'El pedido ya no se puede confirmar; estado actual: ' + r.estado + '.',
+          codigo: r.motivo,
+          estado: r.estado,
+        });
+      } catch (e) {
+        console.error('[POST /api/pedidos/:id/confirmar]', e.message);
+        return responderDb(res, e);
+      }
+    }
+
+    return json(res, 404, { error: 'Ruta de pedido no encontrada.' });
   }
 
   /* ════════════════════════════════════════════════════════

@@ -87,6 +87,11 @@ async function armarConfig(panel) {
   `, [empId]);
 
   const telRow  = contactos.find(c => c.tipo === 'telefono') || {};
+  // El WhatsApp público SOLO sale de un contacto marcado explícitamente como
+  // apto para ese canal (es_whatsapp = TRUE). El teléfono general NO se usa como
+  // respaldo: publicar un número en un canal que no le corresponde es un error.
+  // Si no hay ninguno marcado, `contacto.whatsapp` queda vacío y el frontend
+  // no publica un enlace de WhatsApp.
   const waRow   = contactos.find(c => c.es_whatsapp)        || {};
   const emailRow= contactos.find(c => c.tipo === 'email')   || {};
 
@@ -262,7 +267,7 @@ async function armarConfig(panel) {
     contacto: {
       direccion:  emp.direccion   || '',
       telefono:   telRow.valor    || '',
-      whatsapp:   (waRow.valor || telRow.valor || ''),
+      whatsapp:   waRow.valor     || '',
       email:      emailRow.valor  || '',
       facebook:   redMap['facebook']  || '#',
       instagram:  redMap['instagram'] || '#',
@@ -776,29 +781,36 @@ async function guardarConfigAdmin(data) {
 
     // ── Redes sociales ──
     // Contrato único (el mismo que usa el formulario del panel): { facebook, instagram, tiktok }.
-    // Un enlace vacío o '#' queda inactivo y su icono se oculta en la web pública.
-    // No se borran filas: se desactivan.
+    // Una red OMITIDA en el payload no se toca. Una red ENVIADA con cadena vacía o '#'
+    // se desactiva: deja de publicarse y su icono se oculta en la web pública.
+    // No se borran filas: se desactivan, para no perder el histórico de la fila.
     if (redes_sociales) {
-      let orden = 1;
+      const ordenFijo = { facebook: 1, instagram: 2, tiktok: 3 };
+      let indice = 0;
       for (const [plataforma, url] of Object.entries(redes_sociales)) {
-        const limpio = url ? String(url).trim() : '';
+        indice += 1;
+        // undefined = clave omitida: no se toca nada.
+        if (url === undefined) continue;
+        const orden = ordenFijo[String(plataforma).toLowerCase()] || indice;
+        const limpio = url === null ? '' : String(url).trim();
         const activo = urlRedActiva(limpio);
         const fila = await client.query(
           'SELECT id FROM red_social WHERE empresa_id=$1 AND LOWER(plataforma)=LOWER($2) ORDER BY id LIMIT 1 FOR UPDATE',
           [empId, plataforma]
         );
         if (fila.rows[0]) {
+          // Se guarda la plataforma normalizada en minúsculas para que el
+          // panel y la web pública siempre coincidan al leerla.
           await client.query(
-            'UPDATE red_social SET url=$1, activo=$2, orden=$3 WHERE id=$4',
-            [limpio || '#', activo, orden, fila.rows[0].id]
+            'UPDATE red_social SET plataforma=LOWER($1), url=$2, activo=$3, orden=$4 WHERE id=$5',
+            [plataforma, limpio || '#', activo, orden, fila.rows[0].id]
           );
         } else if (limpio !== '') {
           await client.query(
             'INSERT INTO red_social (empresa_id, plataforma, url, activo, orden) VALUES ($1,$2,$3,$4,$5)',
-            [empId, plataforma, limpio, activo, orden]
+            [empId, String(plataforma).toLowerCase(), limpio, activo, orden]
           );
         }
-        orden += 1;
       }
     }
 
@@ -861,6 +873,192 @@ async function guardarConfigAdmin(data) {
   }
 }
 
+/* ════════════════════════════════════════════════════════
+   API ADMIN — PEDIDOS (bandeja)
+   Consultas parametrizadas. Los datos del cliente solo viajan
+   en estas respuestas, que server.js protege con sesión admin.
+   ════════════════════════════════════════════════════════ */
+
+/** Estados desde los que se puede confirmar la reserva. */
+const ESTADOS_CONFIRMABLES = ['pendiente_confirmacion'];
+
+function estadoConfirmable(estado) {
+  return ESTADOS_CONFIRMABLES.includes(estado);
+}
+
+/** NUMERIC llega como texto con pg: se normaliza a número o null. */
+function numeroONulo(valor) {
+  if (valor === null || valor === undefined) return null;
+  const n = Number(valor);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Lista pedidos del más reciente al más antiguo.
+ * @param {string} [busqueda] fragmento del número de pedido (sin distinguir mayúsculas)
+ * @param {number} [limite]   máximo de filas (1..500, por defecto 200)
+ */
+async function listarPedidosAdmin(busqueda, limite) {
+  const tope = Number.isInteger(limite) && limite > 0 && limite <= 500 ? limite : 200;
+  const texto = busqueda == null ? '' : String(busqueda).trim();
+
+  const filas = await query(`
+    SELECT p.id, p.numero_pedido, p.estado, p.moneda,
+           p.subtotal, p.costo_entrega, p.total, p.created_at,
+           cl.nombre    AS cliente_nombre,
+           cl.telefono  AS cliente_telefono,
+           cl.correo    AS cliente_correo,
+           pg.estado    AS pago_estado,
+           pg.metodo    AS pago_metodo,
+           pe.modalidad AS modalidad,
+           (SELECT count(*)::int FROM pedido_detalle d WHERE d.pedido_id = p.id) AS lineas
+    FROM pedido p
+    JOIN cliente cl ON cl.id = p.cliente_id
+    LEFT JOIN pago pg ON pg.pedido_id = p.id
+    LEFT JOIN pedido_entrega pe ON pe.pedido_id = p.id
+    WHERE ($1 = '' OR p.numero_pedido ILIKE '%' || $1 || '%')
+    ORDER BY p.created_at DESC, p.id DESC
+    LIMIT $2
+  `, [texto, tope]);
+
+  return filas.map((f) => ({
+    id:            f.id,
+    numero_pedido: f.numero_pedido,
+    estado:        f.estado,
+    moneda:        String(f.moneda || 'PYG').trim(),
+    subtotal:      numeroONulo(f.subtotal),
+    costo_entrega: numeroONulo(f.costo_entrega),
+    total:         numeroONulo(f.total),
+    created_at:    f.created_at,
+    cliente: {
+      nombre:   f.cliente_nombre,
+      telefono: f.cliente_telefono,
+      correo:   f.cliente_correo || '',
+    },
+    pago:      { estado: f.pago_estado || null, metodo: f.pago_metodo || null },
+    modalidad: f.modalidad || 'retiro_local',
+    lineas:    f.lineas,
+    confirmable: estadoConfirmable(f.estado),
+  }));
+}
+
+/** Detalle completo de un pedido. Devuelve null si no existe. */
+async function obtenerPedidoAdmin(id) {
+  const cab = await queryOne(`
+    SELECT p.id, p.numero_pedido, p.estado, p.moneda,
+           p.subtotal, p.costo_entrega, p.total, p.observacion,
+           p.created_at, p.updated_at,
+           cl.id       AS cliente_id,
+           cl.nombre   AS cliente_nombre,
+           cl.telefono AS cliente_telefono,
+           cl.correo   AS cliente_correo,
+           pg.id       AS pago_id,
+           pg.estado   AS pago_estado,
+           pg.metodo   AS pago_metodo,
+           pg.importe  AS pago_importe,
+           pe.modalidad, pe.direccion, pe.referencia, pe.ciudad, pe.barrio,
+           pe.costo     AS entrega_costo,
+           pe.estado    AS entrega_estado
+    FROM pedido p
+    JOIN cliente cl ON cl.id = p.cliente_id
+    LEFT JOIN pago pg ON pg.pedido_id = p.id
+    LEFT JOIN pedido_entrega pe ON pe.pedido_id = p.id
+    WHERE p.id = $1
+  `, [id]);
+  if (!cab) return null;
+
+  const lineas = await query(`
+    SELECT id, producto_id, nombre_producto, precio_unitario, cantidad, subtotal_linea
+    FROM pedido_detalle
+    WHERE pedido_id = $1
+    ORDER BY id
+  `, [id]);
+
+  // WhatsApp de la empresa. Se expone como dato informativo del pedido;
+  // el enlace "Contactar por WhatsApp" del panel usa el teléfono del cliente.
+  const wa = await queryOne(`
+    SELECT c.valor
+    FROM contacto_empresa c
+    JOIN empresa e ON e.id = c.empresa_id
+    WHERE e.activo = TRUE AND c.activo = TRUE AND c.es_whatsapp = TRUE
+    ORDER BY c.orden LIMIT 1
+  `);
+
+  return {
+    id:            cab.id,
+    numero_pedido: cab.numero_pedido,
+    estado:        cab.estado,
+    moneda:        String(cab.moneda || 'PYG').trim(),
+    subtotal:      numeroONulo(cab.subtotal),
+    costo_entrega: numeroONulo(cab.costo_entrega),
+    total:         numeroONulo(cab.total),
+    observacion:   cab.observacion || '',
+    created_at:    cab.created_at,
+    updated_at:    cab.updated_at,
+    cliente: {
+      id:       cab.cliente_id,
+      nombre:   cab.cliente_nombre,
+      telefono: cab.cliente_telefono,
+      correo:   cab.cliente_correo || '',
+    },
+    pago: cab.pago_id
+      ? {
+          id:      cab.pago_id,
+          estado:  cab.pago_estado,
+          metodo:  cab.pago_metodo,
+          importe: numeroONulo(cab.pago_importe),
+        }
+      : null,
+    entrega: {
+      modalidad:  cab.modalidad || 'retiro_local',
+      direccion:  cab.direccion || '',
+      referencia: cab.referencia || '',
+      ciudad:     cab.ciudad || '',
+      barrio:     cab.barrio || '',
+      costo:      numeroONulo(cab.entrega_costo),
+      estado:     cab.entrega_estado || null,
+    },
+    items: lineas.map((l) => ({
+      id:              l.id,
+      producto_id:     l.producto_id,
+      nombre:          l.nombre_producto,
+      precio_unitario: numeroONulo(l.precio_unitario),
+      cantidad:        l.cantidad,
+      subtotal:        numeroONulo(l.subtotal_linea),
+    })),
+    whatsapp_empresa: wa ? String(wa.valor) : '',
+    confirmable:      estadoConfirmable(cab.estado),
+  };
+}
+
+/**
+ * Confirma la reserva de un pedido (estado → 'confirmado').
+ *
+ * El UPDATE es CONDICIONAL: solo aplica si el pedido sigue en un estado
+ * confirmable. Dos solicitudes concurrentes no aplican la transición dos
+ * veces; la segunda encuentra 0 filas. El estado del pago NO se modifica:
+ * confirmar la reserva no equivale a cobrar.
+ *
+ * @returns {Promise<{ok:true, pedido:object}
+ *   | {ok:false, motivo:'no_encontrado'|'estado_no_confirmable', estado?:string}>}
+ */
+async function confirmarPedidoAdmin(id) {
+  const actualizado = await queryOne(`
+    UPDATE pedido
+       SET estado = 'confirmado'
+     WHERE id = $1
+       AND estado = ANY($2::varchar[])
+    RETURNING id
+  `, [id, ESTADOS_CONFIRMABLES]);
+
+  if (!actualizado) {
+    const actual = await queryOne('SELECT estado FROM pedido WHERE id = $1', [id]);
+    if (!actual) return { ok: false, motivo: 'no_encontrado' };
+    return { ok: false, motivo: 'estado_no_confirmable', estado: actual.estado };
+  }
+  return { ok: true, pedido: await obtenerPedidoAdmin(id) };
+}
+
 module.exports = {
   pool, query, queryOne,
   getConfigPublico, getConfigPanel, getConfigAdmin, guardarConfigAdmin,
@@ -868,4 +1066,5 @@ module.exports = {
   listarRubros,    obtenerRubro,    crearRubro,    actualizarRubro,    toggleRubro,
   listarCategorias,obtenerCategoria,crearCategoria,actualizarCategoria,toggleCategoria,
   listarProductos, obtenerProducto, crearProducto, actualizarProducto, toggleProducto,
+  listarPedidosAdmin, obtenerPedidoAdmin, confirmarPedidoAdmin,
 };

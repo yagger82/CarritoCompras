@@ -2,7 +2,7 @@
   "empresa": {
     "nombre": "San Antonio",
     "slogan": "Tu tienda de librería y ferretería de confianza",
-    "descripcion": "Tu librería, ferretería y punto de servicios financieros de confianza. Más de 25 años sirviendo a nuestra comunidad con calidad y dedicación.",
+    "descripcion": "Tu librería, ferretería y punto de servicios financieros de confianza. Sirviendo a nuestra comunidad con calidad y dedicación.",
     "fundacion": 2012,
     "logo_icon": "bi-book-half"
   },
@@ -46,7 +46,7 @@
     }
   ],
   "hero": {
-    "badge": "Desde 1998 en tu comunidad",
+    "badge": "Desde 2012 en tu comunidad",
     "titulo": "Tu tienda de <span>librería</span> y ferretería de confianza",
     "descripcion": "Cuadernos, libros, lápices, útiles escolares y herramientas de ferretería — todo lo que necesitas bajo un mismo techo.",
     "imagen_url": "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1600&q=80"

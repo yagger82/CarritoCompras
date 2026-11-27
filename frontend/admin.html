@@ -146,6 +146,7 @@
   <nav class="sb-nav">
     <div class="sb-sec">Principal</div>
     <a class="sb-link active" onclick="go('dashboard',this)"><i class="bi bi-grid-1x2-fill"></i>Dashboard</a>
+    <a class="sb-link" onclick="go('pedidos',this)"><i class="bi bi-receipt"></i>Pedidos</a>
 
     <div class="sb-sec">Catálogo</div>
     <a class="sb-link" onclick="go('rubros',this)"><i class="bi bi-diagram-3-fill"></i>Rubros</a>
@@ -211,6 +212,33 @@
   <div class="pg">
 
     <!-- ════ DASHBOARD ════ -->
+    <!-- ════ PEDIDOS ════ -->
+    <div id="p-pedidos" class="panel">
+      <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <div class="d-flex flex-wrap gap-2">
+          <input type="search" class="form-control" id="ped-buscar" placeholder="Buscar por Nº de pedido…"
+                 style="width:260px" aria-label="Buscar pedido por número">
+          <button class="btn btn-outline-secondary btn-sm" id="ped-refrescar" type="button">
+            <i class="bi bi-arrow-clockwise me-1"></i>Actualizar
+          </button>
+        </div>
+        <span class="text-muted small" id="ped-contador"></span>
+      </div>
+      <div class="acard">
+        <div class="acard-bd p-0">
+          <div class="table-responsive">
+            <table class="table ptbl mb-0">
+              <thead><tr>
+                <th>Nº / Fecha</th><th>Cliente</th><th>Total</th>
+                <th>Pago</th><th>Entrega</th><th>Estado</th><th>Acciones</th>
+              </tr></thead>
+              <tbody id="tbody-pedidos"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div id="p-dashboard" class="panel active">
       <div class="row g-3 mb-4" id="dash-cards"></div>
       <div class="row g-3">
@@ -343,11 +371,11 @@
                 </div>
                 <div class="col-md-6">
                   <label class="form-label">Teléfono</label>
-                  <input class="form-control" id="c-tel" placeholder="+500 0000-0000">
+                  <input class="form-control" id="c-tel" placeholder="Teléfono de contacto">
                 </div>
                 <div class="col-md-6">
-                  <label class="form-label">WhatsApp <small class="text-muted">(solo números)</small></label>
-                  <input class="form-control" id="c-wa" placeholder="50200000000">
+                  <label class="form-label">WhatsApp <small class="text-muted">(con código de país)</small></label>
+                  <input class="form-control" id="c-wa" placeholder="Número con código de país">
                 </div>
                 <div class="col-12">
                   <label class="form-label">Correo electrónico</label>
@@ -651,10 +679,30 @@
   </div>
 </div>
 
+<!-- ══════════ MODAL PEDIDO (detalle) ══════════ -->
+<div class="modal fade" id="mPedido" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0" style="border-radius:14px;overflow:hidden;">
+      <div class="modal-header">
+        <h5 class="modal-title" id="mp-title">Detalle del pedido</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4" id="mp-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+        <button class="btn-save" id="mp-confirmar" style="display:none" onclick="confirmarPedidoActual()">
+          <i class="bi bi-check2-circle"></i>Confirmar reserva
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Toast container -->
 <div id="toast-wrap"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/whatsapp.js"></script>
 
 <!-- SCRIPT 1: solo datos — aislado para que un error de lógica no lo afecte -->
 <script id="cfg-data">
@@ -662,22 +710,22 @@ const CONFIG = {
   empresa: {
     nombre:      "San Antonio",
     slogan:      "Tu tienda de librería y ferretería de confianza",
-    descripcion: "Tu librería, ferretería y punto de servicios financieros de confianza. Más de 25 años sirviendo a nuestra comunidad con calidad y dedicación.",
-    fundacion:   1998,
+    descripcion: "Librería, ferretería y servicios financieros para tu comunidad.",
+    fundacion:   2012,
     logo_icon:   "bi-book-half"
   },
   contacto: {
-    direccion:  "Completar dirección — San Antonio, Paraguay",
-    telefono:   "+595 XXX XXX XXX",
-    whatsapp:   "595XXXXXXXXX",
-    email:      "consultas@san-antonio.com.py",
+    direccion:  "",
+    telefono:   "",
+    whatsapp:   "",
+    email:      "",
     facebook:   "#",
     instagram:  "#",
     tiktok:     "#"
   },
   horarios: {
     semana:  { dias:"Lun – Sáb", apertura:"7:00 a.m.", cierre:"7:00 p.m." },
-    domingo: { dias:"Dom",       apertura:"8:00 a.m.", cierre:"1:00 p.m." }
+    domingo: { dias:"",          apertura:"",          cierre:"" }
   },
   estadisticas: [
     { numero:"–",  label:"Años de experiencia"   },
@@ -686,7 +734,7 @@ const CONFIG = {
     { numero:"–",  label:"Servicios disponibles" }
   ],
   hero: {
-    badge:      "Desde 1998 en tu comunidad",
+    badge:      "Desde 2012 en tu comunidad",
     titulo:     "Tu tienda de <span>librería</span> y ferretería de confianza",
     descripcion:"Cuadernos, libros, lápices, útiles escolares y herramientas de ferretería — todo lo que necesitas bajo un mismo techo.",
     imagen_url: "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1600&q=80"
@@ -710,11 +758,7 @@ const CONFIG = {
     arte:       { label:"Arte y Manualidades",   icon:"bi-palette-fill",       color:"#d4a017", bg:"#fff3cd" },
     ferreteria: { label:"Ferretería",            icon:"bi-tools",              color:"#1a3a5c", bg:"#e8edf4" }
   },
-  testimonios: [
-    { nombre:"María Rodríguez", rol:"Madre de familia",      iniciales:"MR", estrellas:5,   texto:"Llevo años comprando todos los útiles de mis hijos aquí. Siempre tienen todo lo que necesito y a buen precio." },
-    { nombre:"José Leiva",      rol:"Técnico independiente", iniciales:"JL", estrellas:5,   texto:"Hago mis recargas y giros aquí desde hace dos años. Super rápido y sin problemas." },
-    { nombre:"Ana Córdova",     rol:"Estudiante de diseño",  iniciales:"AC", estrellas:4.5, texto:"El surtido de lápices y materiales de arte es increíble. Muy recomendado para artistas." }
-  ]
+  testimonios: []
 };
 </script>
 
@@ -782,6 +826,8 @@ var cfg     = JSON.parse(JSON.stringify(CONFIG));
 var modalBS = null;
 var modalRubro = null;
 var modalCat = null;
+var modalPedido = null;
+var pedidoActual = null;
 
 /* ── Merge profundo ── */
 function mergeDeep(base, over) {
@@ -867,6 +913,7 @@ function arrancar(dataServidor) {
   if (!modalBS) modalBS = new bootstrap.Modal(document.getElementById('mProd'));
   if (!modalRubro) modalRubro = new bootstrap.Modal(document.getElementById('mRubro'));
   if (!modalCat) modalCat = new bootstrap.Modal(document.getElementById('mCat'));
+  if (!modalPedido) modalPedido = new bootstrap.Modal(document.getElementById('mPedido'));
   var selCat = document.getElementById('m-cat');
   if (selCat && !selCat.dataset.bound) {
     selCat.addEventListener('change', mostrarRubroProducto);
@@ -928,6 +975,7 @@ function go(id, el) {
   if (id === 'rubros') renderRubros();
   if (id === 'categorias') renderCats();
   if (id === 'productos') renderTabla();
+  if (id === 'pedidos') cargarPedidos();
 }
 
 /* ═══════════════════════════════════════════════════
@@ -1591,10 +1639,21 @@ function guardar() {
     };
   });
 
+  // El backend guarda las redes desde `redes_sociales`, no desde
+  // `contacto.facebook/instagram/tiktok`. Se envían los tres valores del
+  // formulario; el backend conserva las redes omitidas y desactiva solo la
+  // que llegue vacía o con '#'.
+  var payload = JSON.parse(JSON.stringify(cfg));
+  payload.redes_sociales = {
+    facebook:  cfg.contacto.facebook,
+    instagram: cfg.contacto.instagram,
+    tiktok:    cfg.contacto.tiktok
+  };
+
   fetch('/config', {
     method:  'POST',
     headers: { 'Content-Type': 'application/json' },
-    body:    JSON.stringify(cfg)
+    body:    JSON.stringify(payload)
   })
   .then(function(r) { return r.json().then(function(d) { return { status: r.status, data: d }; }); })
   .then(function(r) {
@@ -1630,6 +1689,247 @@ function resetear() {
       toast('Se volvió a cargar la información guardada.');
     })
     .catch(function() { toast('No se pudo comunicar con el servidor.', 'warn'); });
+}
+
+/* ═══════════════════════════════════════════════════
+   PEDIDOS (bandeja)
+   Todos los datos del cliente se insertan con textContent
+   o se escapan con esc() antes de tocar el HTML.
+   ═══════════════════════════════════════════════════ */
+function formatoMoneda(n, moneda) {
+  if (typeof n !== 'number' || !Number.isFinite(n)) return '—';
+  var mon = String(moneda || 'PYG').trim().toUpperCase();
+  var dec = (mon === 'PYG' && Math.round(n * 100) % 100 === 0) ? 0 : 2;
+  try {
+    return new Intl.NumberFormat('es-PY', { style:'currency', currency: mon, maximumFractionDigits: dec }).format(n);
+  } catch (e) {
+    return mon + ' ' + n;
+  }
+}
+
+function formatoFecha(iso) {
+  if (!iso) return '—';
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return '—';
+  try {
+    return new Intl.DateTimeFormat('es-PY', { dateStyle:'short', timeStyle:'short' }).format(d);
+  } catch (e) {
+    return d.toLocaleString();
+  }
+}
+
+function etiquetaEstado(estado) {
+  var mapa = {
+    pendiente_confirmacion: { txt:'Pendiente',  cls:'bg-warning text-dark' },
+    confirmado:             { txt:'Confirmado', cls:'bg-success' },
+    preparando:             { txt:'Preparando', cls:'bg-info text-dark' },
+    listo:                  { txt:'Listo',      cls:'bg-info text-dark' },
+    entregado:              { txt:'Entregado',  cls:'bg-primary' },
+    cancelado:              { txt:'Cancelado',  cls:'bg-secondary' }
+  };
+  return mapa[estado] || { txt: estado || '—', cls: 'bg-light text-dark' };
+}
+
+function etiquetaPago(p) {
+  if (!p || !p.estado) return '—';
+  var mapa = {
+    pendiente:              'Pendiente',
+    pendiente_verificacion: 'A verificar',
+    confirmado:             'Pagado',
+    rechazado:              'Rechazado',
+    reembolsado:            'Reembolsado'
+  };
+  return mapa[p.estado] || p.estado;
+}
+
+/* La entrega usa modalidad 'retiro_local' o 'entrega' (ver CHECK de pedido_entrega). */
+function esDomicilio(p) {
+  return p && p.entrega && p.entrega.modalidad === 'entrega';
+}
+
+function etiquetaModalidad(p) {
+  return esDomicilio(p) ? 'Entrega a domicilio' : 'Retiro local';
+}
+
+var pedBuscarTimer = null;
+document.addEventListener('DOMContentLoaded', function() {
+  var inp = document.getElementById('ped-buscar');
+  var btn = document.getElementById('ped-refrescar');
+  if (inp) inp.addEventListener('input', function() {
+    clearTimeout(pedBuscarTimer);
+    pedBuscarTimer = setTimeout(cargarPedidos, 300);
+  });
+  if (btn) btn.addEventListener('click', cargarPedidos);
+});
+
+function cargarPedidos() {
+  var tbody = document.getElementById('tbody-pedidos');
+  var q = (document.getElementById('ped-buscar').value || '').trim();
+  if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Cargando pedidos…</td></tr>';
+
+  var url = '/api/pedidos' + (q ? ('?q=' + encodeURIComponent(q)) : '');
+  api('GET', url).then(function(r) {
+    if (r.status === 401) { toast('Sesión expirada. Vuelve a iniciar sesión.', 'warn'); mostrarLogin(); return; }
+    if (r.status !== 200) { tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-danger">No se pudieron cargar los pedidos.</td></tr>'; return; }
+    renderPedidos(r.data.pedidos || []);
+  }).catch(function() {
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-danger">No se pudo comunicar con el servidor.</td></tr>';
+  });
+}
+
+function renderPedidos(lista) {
+  var tbody = document.getElementById('tbody-pedidos');
+  var cont  = document.getElementById('ped-contador');
+  if (cont) cont.textContent = lista.length + ' pedido' + (lista.length === 1 ? '' : 's');
+
+  if (!lista.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">No hay pedidos que mostrar.</td></tr>';
+    return;
+  }
+
+  var filas = '';
+  lista.forEach(function(p) {
+    var est = etiquetaEstado(p.estado);
+    filas +=
+      '<tr>' +
+      '<td><strong style="font-size:.85rem">' + esc(p.numero_pedido) + '</strong>' +
+      '<div class="text-muted" style="font-size:.73rem">' + esc(formatoFecha(p.created_at)) + '</div></td>' +
+      '<td>' + esc((p.cliente && p.cliente.nombre) || '—') +
+      '<div class="text-muted" style="font-size:.73rem">' + esc((p.cliente && p.cliente.telefono) || '') + '</div></td>' +
+      '<td><strong>' + esc(formatoMoneda(p.total, p.moneda)) + '</strong>' +
+      '<div class="text-muted" style="font-size:.73rem">' + esc(p.lineas) + ' ítem(s)</div></td>' +
+      '<td><span class="badge bg-light text-dark" style="font-size:.72rem">' + esc(etiquetaPago(p.pago)) + '</span></td>' +
+      '<td>' + esc(p.modalidad === 'entrega' ? 'Domicilio' : 'Retiro local') + '</td>' +
+      '<td><span class="badge ' + est.cls + '" style="font-size:.72rem">' + esc(est.txt) + '</span></td>' +
+      '<td><div class="d-flex gap-1">' +
+      '<button class="bact b-ed" aria-label="Ver pedido ' + esc(p.numero_pedido) + '" onclick="verPedido(' + Number(p.id) + ')"><i class="bi bi-eye-fill"></i></button>' +
+      (p.confirmable ?
+        '<button class="bact b-st" aria-label="Confirmar pedido ' + esc(p.numero_pedido) + '" onclick="confirmarPedido(' + Number(p.id) + ')"><i class="bi bi-check2-circle"></i></button>'
+        : '') +
+      '</div></td></tr>';
+  });
+  tbody.innerHTML = filas;
+}
+
+function filaDato(etiqueta, valor) {
+  return '<div class="d-flex justify-content-between border-bottom py-1">' +
+    '<span class="text-muted small">' + esc(etiqueta) + '</span>' +
+    '<span class="small text-end">' + esc(valor == null || valor === '' ? '—' : valor) + '</span>' +
+    '</div>';
+}
+
+function verPedido(id) {
+  api('GET', '/api/pedidos/' + id).then(function(r) {
+    if (r.status === 401) { toast('Sesión expirada. Vuelve a iniciar sesión.', 'warn'); mostrarLogin(); return; }
+    if (r.status !== 200) { toast(r.data.error || 'No se pudo leer el pedido.', 'warn'); return; }
+    pedidoActual = r.data;
+    renderPedidoDetalle(r.data);
+    modalPedido.show();
+  }).catch(function() { toast('No se pudo comunicar con el servidor.', 'warn'); });
+}
+
+function whatsappClienteHtml(p) {
+  // El enlace se arma con el teléfono del CLIENTE, no con el de la librería.
+  // Si el teléfono no se puede normalizar a formato internacional, no se
+  // muestra el enlace: es preferible ocultarlo a abrir un chat equivocado.
+  if (!window.TelefonoWA || !p || !p.cliente) return '';
+  var numero = window.TelefonoWA.normalizar(p.cliente.telefono);
+  if (!numero) return '';
+  var nombre = String(p.cliente.nombre || '').trim().split(/\s+/)[0];
+  var mensaje = 'Hola' + (nombre ? ' ' + nombre : '') +
+    ', te escribimos de San Antonio por tu pedido ' + (p.numero_pedido || '') + '.';
+  // Se pasa el valor original: el helper vuelve a normalizarlo y, así,
+  // también admite teléfonos internacionales que no empiezan con 595.
+  var href = window.TelefonoWA.enlace(p.cliente.telefono, mensaje);
+  if (!href) return '';
+  return '<a class="btn btn-outline-primary btn-sm mt-3" target="_blank" rel="noopener noreferrer" href="' +
+    esc(href) + '"><i class="bi bi-whatsapp me-1"></i>Contactar por WhatsApp</a>';
+}
+
+function renderPedidoDetalle(p) {
+  document.getElementById('mp-title').textContent = 'Pedido ' + (p.numero_pedido || '');
+  var est = etiquetaEstado(p.estado);
+
+  var items = '';
+  (p.items || []).forEach(function(it) {
+    items += '<tr>' +
+      '<td>' + esc(it.nombre) + '</td>' +
+      '<td class="text-end">' + esc(it.cantidad) + '</td>' +
+      '<td class="text-end">' + esc(formatoMoneda(it.precio_unitario, p.moneda)) + '</td>' +
+      '<td class="text-end">' + esc(formatoMoneda(it.subtotal, p.moneda)) + '</td>' +
+      '</tr>';
+  });
+
+  var cuerpo =
+    '<div class="d-flex justify-content-between align-items-center mb-3">' +
+    '<span class="badge ' + est.cls + '">' + esc(est.txt) + '</span>' +
+    '<span class="text-muted small">' + esc(formatoFecha(p.created_at)) + '</span>' +
+    '</div>' +
+
+    '<div class="row g-3 mb-2">' +
+    '<div class="col-md-6"><h6 class="small fw-bold text-muted text-uppercase">Cliente</h6>' +
+      filaDato('Nombre', p.cliente && p.cliente.nombre) +
+      filaDato('Teléfono', p.cliente && p.cliente.telefono) +
+      filaDato('Correo', p.cliente && p.cliente.correo) +
+    '</div>' +
+    '<div class="col-md-6"><h6 class="small fw-bold text-muted text-uppercase">Entrega</h6>' +
+      filaDato('Modalidad', etiquetaModalidad(p)) +
+      filaDato('Dirección', p.entrega && p.entrega.direccion) +
+      filaDato('Referencia', p.entrega && p.entrega.referencia) +
+      filaDato('Ciudad / Barrio', [p.entrega && p.entrega.ciudad, p.entrega && p.entrega.barrio].filter(Boolean).join(' / ')) +
+    '</div>' +
+    '</div>' +
+
+    '<h6 class="small fw-bold text-muted text-uppercase mt-3">Productos</h6>' +
+    '<div class="table-responsive"><table class="table table-sm align-middle mb-3">' +
+    '<thead><tr><th>Producto</th><th class="text-end">Cant.</th><th class="text-end">Precio</th><th class="text-end">Subtotal</th></tr></thead>' +
+    '<tbody>' + (items || '<tr><td colspan="4" class="text-muted text-center">Sin líneas.</td></tr>') + '</tbody>' +
+    '</table></div>' +
+
+    '<div class="row g-2">' +
+    '<div class="col-md-6">' + filaDato('Estado del pago', etiquetaPago(p.pago)) +
+      filaDato('Método de pago', p.pago && p.pago.metodo) +
+    '</div>' +
+    '<div class="col-md-6">' +
+      filaDato('Subtotal', formatoMoneda(p.subtotal, p.moneda)) +
+      filaDato('Costo de entrega', formatoMoneda(p.costo_entrega, p.moneda)) +
+      '<div class="d-flex justify-content-between py-1"><strong>Total</strong><strong>' + esc(formatoMoneda(p.total, p.moneda)) + '</strong></div>' +
+    '</div>' +
+    '</div>' +
+
+    (p.observacion ? ('<h6 class="small fw-bold text-muted text-uppercase mt-3">Observación del cliente</h6><p class="small">' + esc(p.observacion) + '</p>') : '') +
+
+    whatsappClienteHtml(p) +
+
+    '<p class="text-muted small mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>Confirmar la reserva no registra el cobro; solo cambia el estado del pedido a “Confirmado”. Gestión de pagos próximamente.</p>';
+
+  document.getElementById('mp-body').innerHTML = cuerpo;
+  document.getElementById('mp-confirmar').style.display = p.confirmable ? '' : 'none';
+}
+
+function confirmarPedido(id, desdeModal) {
+  if (!confirm('¿Confirmar esta reserva? El estado del pedido pasará a “Confirmado”.')) return;
+  api('POST', '/api/pedidos/' + id + '/confirmar').then(function(r) {
+    if (r.status === 401) { toast('Sesión expirada. Vuelve a iniciar sesión.', 'warn'); mostrarLogin(); return; }
+    if (r.status === 200 && r.data.ok) {
+      toast('✓ Reserva confirmada.');
+      if (desdeModal && r.data.pedido) { renderPedidoDetalle(r.data.pedido); pedidoActual = r.data.pedido; }
+      cargarPedidos();
+      return;
+    }
+    // 409 = estado ya no confirmable (p. ej. otra persona lo confirmó primero).
+    if (r.status === 409) {
+      toast(r.data.error || 'El pedido ya no se puede confirmar.', 'warn');
+      cargarPedidos();
+      if (desdeModal) verPedido(id);
+      return;
+    }
+    toast(r.data.error || 'No se pudo confirmar el pedido.', 'warn');
+  }).catch(function() { toast('No se pudo comunicar con el servidor.', 'warn'); });
+}
+
+function confirmarPedidoActual() {
+  if (pedidoActual) confirmarPedido(pedidoActual.id, true);
 }
 
 /* ═══════════════════════════════════════════════════

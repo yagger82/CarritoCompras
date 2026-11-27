@@ -81,6 +81,31 @@
 
     .nav-link:hover { color: var(--accent) !important; }
 
+    /* Menús de rubros del catálogo */
+    .navbar .nav-link.dropdown-toggle {
+      background: transparent;
+      border: 0;
+    }
+    .navbar .dropdown-menu {
+      border: 0;
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(10,22,38,.18);
+      padding: .4rem;
+      min-width: 230px;
+    }
+    .navbar .dropdown-item {
+      border-radius: 6px;
+      font-size: .88rem;
+      padding: .45rem .75rem;
+      white-space: normal;
+    }
+    .navbar .dropdown-item:active,
+    .navbar .dropdown-item:focus {
+      background: var(--primary);
+      color: #fff;
+    }
+    .navbar .dropdown-divider { margin: .3rem 0; }
+
     /* ── Hero ── */
     .hero {
       min-height: 100vh;
@@ -107,12 +132,14 @@
 
     .hero-badge-year {
       display: inline-block;
-      background: var(--primary);
-      color: #fff;
-      letter-spacing: .04em;
+      /* El año usa el mismo fondo y color que el badge; conserva el
+         espaciado para que se lea «DESDE 2012 EN TU COMUNIDAD». */
+      background-color: inherit;
+      color: inherit;
+      letter-spacing: inherit;
       border-radius: 6px;
-      padding: .08rem .42rem;
-      margin: 0 .35rem;
+      padding: .05rem .1rem;
+      margin: 0 .2rem;
       line-height: 1.35;
     }
 
@@ -403,7 +430,7 @@
       top: 0;
       right: 0;
       bottom: 0;
-      width: min(430px, 100vw);
+      width: min(430px, 100%);
       background: #fff;
       display: flex;
       flex-direction: column;
@@ -413,6 +440,11 @@
       box-shadow: -8px 0 32px rgba(0,0,0,.25);
     }
     .cart-panel.open { transform: translateX(0); }
+    /* En móviles con barra del navegador, 100dvh sigue al viewport visible;
+       así el pie del carrito no queda debajo de la barra. */
+    @supports (height: 100dvh) {
+      .cart-panel { height: 100dvh; max-height: 100dvh; bottom: auto; }
+    }
     .cart-panel-header {
       display: flex;
       align-items: center;
@@ -511,8 +543,26 @@
       word-break: break-all;
     }
 
+    /* El atributo hidden debe ganar a los display de las clases (botones,
+       iconos sociales) para que nada se muestre antes de cargar /config. */
+    [hidden] { display: none !important; }
+
     @media (max-width: 991.98px) {
       .cart-button.nav-cart-item { width: 100%; margin-top: .6rem; }
+    }
+
+    /* En móvil el panel ocupa todo el ancho y los controles conservan un
+       área táctil cómoda; el pie queda siempre accesible. */
+    @media (max-width: 575.98px) {
+      .cart-panel { width: 100%; }
+      .cart-panel-header,
+      .cart-panel-body,
+      .cart-panel-footer { padding-left: 1rem; padding-right: 1rem; }
+      .cart-panel-footer { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+      .cart-panel .qty-control button { min-width: 42px; min-height: 42px; }
+      .cart-line .btn-remove { min-width: 42px; min-height: 42px; }
+      .cart-panel-footer .btn { min-height: 44px; }
+      .pedido-exito .btn { flex: 1 1 auto; }
     }
 
     /* ── Hardware section ── */
@@ -836,8 +886,7 @@
       </button>
       <div class="collapse navbar-collapse" id="navMenu">
         <ul class="navbar-nav ms-auto gap-lg-2 py-2 py-lg-0">
-          <li class="nav-item"><a class="nav-link" href="#productos">Productos</a></li>
-          <li class="nav-item"><a class="nav-link" href="#ferreteria">Ferretería</a></li>
+          <li class="nav-item d-none" id="nav-rubros-placeholder"></li>
           <li class="nav-item" id="nav-servicios"><a class="nav-link" href="#servicios">Servicios</a></li>
           <li class="nav-item"><a class="nav-link" href="#nosotros">Nosotros</a></li>
           <li class="nav-item"><a class="nav-link" href="#contacto">Contacto</a></li>
@@ -868,7 +917,7 @@
     <div class="container">
       <div class="row align-items-center">
         <div class="col-lg-7">
-          <span class="hero-badge"><i class="bi bi-star-fill me-1"></i> Desde <span class="hero-badge-year">1998</span> en tu comunidad</span>
+          <span class="hero-badge"><i class="bi bi-star-fill me-1"></i> Desde <span class="hero-badge-year">2012</span> en tu comunidad</span>
           <h1>Tu tienda de <span>librería</span> y ferretería de confianza</h1>
           <p class="mt-3 mb-4">
             Cuadernos, libros, lápices, útiles escolares y herramientas de ferretería —
@@ -914,18 +963,21 @@
   <!-- ═══════════════════════════════ PRODUCTOS ═══════════════════════════ -->
   <section class="products-section py-6 py-5" id="productos">
     <div class="container py-4">
-      <div class="text-center mb-5 fade-up">
-        <span class="section-tag">Nuestras categorías</span>
-        <h2 class="section-title mt-1">Todo para estudiar y trabajar</h2>
-        <div class="divider-gold"></div>
-      </div>
-
-      <div class="row g-4" id="cat-grid">
-        <!-- Renderizado dinámico desde config.js -->
+      <div id="lista-precios">
+        <div class="text-center mb-4 fade-up">
+          <span class="section-tag">Catálogo</span>
+          <h2 class="section-title mt-1" id="catalogo-titulo" aria-live="polite" style="font-size:1.8rem;">Productos y precios</h2>
+          <p class="text-muted mb-0" id="catalogo-contexto">Precios expresados en guaraníes. Consulta por WhatsApp para confirmar disponibilidad.</p>
+        </div>
+        <div class="row g-2 mb-4 fade-up">
+          <div class="col-md-7"><label class="visually-hidden" for="buscar-producto">Buscar producto</label><input id="buscar-producto" type="search" class="form-control" placeholder="Buscar producto…" oninput="filtrarListaPrecios()"></div>
+          <div class="col-md-5"><label class="visually-hidden" for="filtrar-categoria">Filtrar por categoría</label><select id="filtrar-categoria" class="form-select" onchange="filtrarListaPrecios()"><option value="">Todas las categorías</option></select></div>
+        </div>
+        <div class="row g-2" id="price-grid" aria-live="polite"></div>
       </div>
 
       <!-- Featured grid -->
-      <div class="mt-4 fade-up">
+      <div class="mt-5 fade-up" id="featured-bloque">
         <div class="col-12">
           <h3 class="text-center mb-4" style="font-family:'Playfair Display',serif; color:var(--primary); font-size:1.4rem;">
             Lo más buscado esta temporada
@@ -934,19 +986,6 @@
         <div class="row g-3" id="featured-grid">
           <!-- Renderizado dinámico desde config -->
         </div>
-      </div>
-
-      <div class="mt-5 fade-up" id="lista-precios">
-        <div class="text-center mb-3">
-          <span class="section-tag">Catálogo</span>
-          <h3 class="section-title mt-1" style="font-size:1.6rem;">Productos y precios</h3>
-          <p class="text-muted mb-0">Precios expresados en guaraníes. Consulta por WhatsApp para confirmar disponibilidad.</p>
-        </div>
-        <div class="row g-2 mb-3">
-          <div class="col-md-7"><label class="visually-hidden" for="buscar-producto">Buscar producto</label><input id="buscar-producto" type="search" class="form-control" placeholder="Buscar producto…" oninput="filtrarListaPrecios()"></div>
-          <div class="col-md-5"><label class="visually-hidden" for="filtrar-categoria">Filtrar por categoría</label><select id="filtrar-categoria" class="form-select" onchange="filtrarListaPrecios()"><option value="">Todas las categorías</option></select></div>
-        </div>
-        <div class="row g-2" id="price-grid" aria-live="polite"></div>
       </div>
     </div>
   </section>
@@ -1047,10 +1086,10 @@
           <h2 class="section-title mt-1 mb-4">Más que una tienda, somos parte de tu comunidad</h2>
 
           <div class="why-item">
-            <div class="icon-box"><i class="bi bi-award-fill"></i></div>
+            <div class="icon-box"><i class="bi bi-shop"></i></div>
             <div>
-              <h6>Calidad garantizada</h6>
-              <p>Trabajamos con proveedores certificados para ofrecerte productos de primera calidad a precios justos.</p>
+              <h6>Todo en un mismo local</h6>
+              <p>Librería, ferretería y servicios financieros para el estudio, el trabajo y el hogar.</p>
             </div>
           </div>
           <div class="why-item">
@@ -1104,7 +1143,7 @@
         <a href="#contacto" id="btn-como-llegar" class="btn btn-white px-4 py-3">
           <i class="bi bi-map-fill me-2"></i>¿Cómo llegar?
         </a>
-        <a href="https://wa.me/50000000000" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light-custom py-3 px-4 link-whatsapp">
+        <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light-custom py-3 px-4 link-whatsapp" hidden>
           <i class="bi bi-whatsapp me-2" aria-hidden="true"></i>Escríbenos por WhatsApp
         </a>
       </div>
@@ -1126,39 +1165,39 @@
             <h5 style="font-family:'Playfair Display',serif; color:var(--primary); margin-bottom:1.5rem;">
               Información de contacto
             </h5>
-            <div class="contact-info-item">
+            <div class="contact-info-item" style="display:none">
               <div class="ci-icon"><i class="bi bi-geo-alt-fill"></i></div>
               <div>
                 <strong>Dirección</strong>
-                <span id="info-direccion">Calle Principal, frente al parque central, San Antonio</span>
+                <span id="info-direccion"></span>
               </div>
             </div>
-            <div class="contact-info-item">
+            <div class="contact-info-item" style="display:none">
               <div class="ci-icon"><i class="bi bi-telephone-fill"></i></div>
               <div>
                 <strong>Teléfono</strong>
-                <span id="info-telefono">+500 0000-0000</span>
+                <span id="info-telefono"></span>
               </div>
             </div>
-            <div class="contact-info-item">
+            <div class="contact-info-item" style="display:none">
               <div class="ci-icon"><i class="bi bi-whatsapp"></i></div>
               <div>
                 <strong>WhatsApp</strong>
-                <span id="info-whatsapp">+500 0000-0000</span>
+                <span id="info-whatsapp"></span>
               </div>
             </div>
-            <div class="contact-info-item">
+            <div class="contact-info-item" style="display:none">
               <div class="ci-icon"><i class="bi bi-clock-fill"></i></div>
               <div>
                 <strong>Horario de atención</strong>
-                <span id="info-horario">Lun – Sáb: 7:00 a.m. – 7:00 p.m.<br>Dom: 8:00 a.m. – 1:00 p.m.</span>
+                <span id="info-horario"></span>
               </div>
             </div>
-            <div class="contact-info-item">
+            <div class="contact-info-item" style="display:none">
               <div class="ci-icon"><i class="bi bi-envelope-fill"></i></div>
               <div>
                 <strong>Correo electrónico</strong>
-                <span id="info-email">info@librerianantonio.com</span>
+                <span id="info-email"></span>
               </div>
             </div>
           </div>
@@ -1211,12 +1250,12 @@
           <div class="footer-brand mb-2" id="footer-brand">
             <i class="bi bi-book-half me-2"></i>San Antonio
           </div>
-          <p id="footer-desc">Tu librería, ferretería y punto de servicios financieros de confianza. Más de 25 años sirviendo a nuestra comunidad con calidad y dedicación.</p>
+          <p id="footer-desc">Librería, ferretería y servicios financieros para tu comunidad.</p>
           <div class="d-flex gap-2 mt-3">
-            <a href="#" class="social-btn link-fb" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
-            <a href="#" class="social-btn link-ig" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
-            <a href="#" class="social-btn link-whatsapp" aria-label="WhatsApp"><i class="bi bi-whatsapp"></i></a>
-            <a href="#" class="social-btn link-tt" aria-label="TikTok"><i class="bi bi-tiktok"></i></a>
+            <a href="#" class="social-btn link-fb" aria-label="Facebook" hidden><i class="bi bi-facebook"></i></a>
+            <a href="#" class="social-btn link-ig" aria-label="Instagram" hidden><i class="bi bi-instagram"></i></a>
+            <a href="#" class="social-btn link-whatsapp" aria-label="WhatsApp" hidden><i class="bi bi-whatsapp"></i></a>
+            <a href="#" class="social-btn link-tt" aria-label="TikTok" hidden><i class="bi bi-tiktok"></i></a>
           </div>
         </div>
         <div class="col-6 col-lg-2">
@@ -1274,6 +1313,7 @@
 
   <!-- Bootstrap JS -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/whatsapp.js"></script>
 
   <!-- ══════════════════════════════════════════════════════════════
        CONFIGURACIÓN CENTRALIZADA — edita aquí para actualizar la
@@ -1285,15 +1325,15 @@ const CONFIG = {
   "empresa": {
     "nombre": "San Antonio",
     "slogan": "Tu tienda de librería y ferretería de confianza",
-    "descripcion": "Tu librería, ferretería y punto de servicios financieros de confianza. Más de 25 años sirviendo a nuestra comunidad con calidad y dedicación.",
-    "fundacion": 1998,
+    "descripcion": "Librería, ferretería y servicios financieros para tu comunidad.",
+    "fundacion": 2012,
     "logo_icon": "bi-book-half"
   },
   "contacto": {
-    "direccion": "Completar dirección — San Antonio, Paraguay",
-    "telefono": "+595 XXX XXX XXX",
-    "whatsapp": "595XXXXXXXXX",
-    "email": "consultas@san-antonio.com.py",
+    "direccion": "",
+    "telefono": "",
+    "whatsapp": "",
+    "email": "",
     "facebook": "#",
     "instagram": "#",
     "tiktok": "#"
@@ -1305,9 +1345,9 @@ const CONFIG = {
       "cierre": "7:00 p.m."
     },
     "domingo": {
-      "dias": "Dom",
-      "apertura": "8:00 a.m.",
-      "cierre": "1:00 p.m."
+      "dias": "",
+      "apertura": "",
+      "cierre": ""
     }
   },
   "estadisticas": [
@@ -1329,7 +1369,7 @@ const CONFIG = {
     }
   ],
   "hero": {
-    "badge": "Desde 1998 en tu comunidad",
+    "badge": "Desde 2012 en tu comunidad",
     "titulo": "Tu tienda de <span>librería</span> y ferretería de confianza",
     "descripcion": "Cuadernos, libros, lápices, útiles escolares y herramientas de ferretería — todo lo que necesitas bajo un mismo techo. También ofrecemos servicios financieros para tu comodidad.",
     "imagen_url": "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1600&q=80"
@@ -1460,29 +1500,7 @@ const CONFIG = {
       "bg": "#e8edf4"
     }
   },
-  "testimonios": [
-    {
-      "nombre": "María Rodríguez",
-      "rol": "Madre de familia",
-      "iniciales": "MR",
-      "estrellas": 5,
-      "texto": "Llevo años comprando todos los útiles de mis hijos aquí. Siempre tienen todo lo que necesito y a buen precio. ¡Nunca me han fallado!"
-    },
-    {
-      "nombre": "José Leiva",
-      "rol": "Técnico independiente",
-      "iniciales": "JL",
-      "estrellas": 5,
-      "texto": "Hago mis recargas y giros aquí desde hace dos años. Super rápido y sin problemas. Además compro mis materiales de ferretería para la casa."
-    },
-    {
-      "nombre": "Ana Córdova",
-      "rol": "Estudiante de diseño",
-      "iniciales": "AC",
-      "estrellas": 4.5,
-      "texto": "El surtido de lápices y materiales de arte es increíble. Encontré marcas que no consigo en otras tiendas. Muy recomendado para artistas."
-    }
-  ]
+  "testimonios": []
 };
 
 /* ── Al cargar: busca config en el servidor; si no hay servidor usa el CONFIG del HTML ── */
@@ -1546,10 +1564,25 @@ const CONFIG = {
 
 function productosActivos()    { return CONFIG.productos.filter(p => p.activo); }
 function productosDestacados() { return CONFIG.productos.filter(p => p.activo && p.destacado); }
-function linkWhatsApp(msg)     {
-  const n = CONFIG.contacto.whatsapp;
-  return msg ? `https://wa.me/${n}?text=${encodeURIComponent(msg)}` : `https://wa.me/${n}`;
+
+/* Acceso único a la configuración. `CONFIG` es un const léxico (no vive en
+   window), por eso el carrito y el resto de los scripts la leen desde aquí. */
+function configActual() {
+  return (typeof CONFIG !== 'undefined' && CONFIG) ? CONFIG : (window.CONFIG || {});
 }
+
+/* Mismo constructor de enlaces para catálogo, formulario y pantalla de éxito. */
+function linkWhatsApp(msg) {
+  const contacto = (configActual().contacto) || {};
+  if (!window.TelefonoWA) return null;
+  return window.TelefonoWA.enlace(contacto.whatsapp, msg);
+}
+
+window.ConfigWeb = {
+  get: configActual,
+  contacto: function () { return configActual().contacto || {}; },
+  linkWhatsApp: linkWhatsApp,
+};
 </script>
 
   <script>
@@ -1675,70 +1708,154 @@ function linkWhatsApp(msg)     {
       ).join('');
     }
 
-    // Contacto — enlaces funcionales
-    const elDireccion = document.getElementById('info-direccion');
-    if (elDireccion) {
-      const mapsUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(C.contacto.direccion);
-      const a = document.createElement('a');
-      a.href = mapsUrl; a.target = '_blank'; a.rel = 'noopener noreferrer';
-      a.style.cssText = 'color:inherit;text-decoration:underline dotted;';
-      a.textContent = C.contacto.direccion;
-      elDireccion.innerHTML = ''; elDireccion.appendChild(a);
+    // Contacto — solo se publican datos reales y no vacíos.
+    const contacto = C.contacto || {};
+    const limpiar = window.TelefonoWA ? window.TelefonoWA.limpiarDato : function (v) { return v || ''; };
+    const telefonoVisible = window.TelefonoWA ? window.TelefonoWA.visible : function () { return ''; };
+    function mostrarItem(el) {
+      const item = el && el.closest ? el.closest('.contact-info-item') : null;
+      if (item) item.style.display = '';
     }
-    const elTel = document.getElementById('info-telefono');
-    if (elTel) {
-      const a = document.createElement('a');
-      a.href = 'tel:' + C.contacto.telefono.replace(/\s/g,'');
-      a.style.color = 'inherit'; a.textContent = C.contacto.telefono;
-      elTel.innerHTML = ''; elTel.appendChild(a);
-    }
-    const elWA = document.getElementById('info-whatsapp');
-    if (elWA) {
-      const a = document.createElement('a');
-      a.href = 'https://wa.me/' + C.contacto.whatsapp;
-      a.target = '_blank'; a.rel = 'noopener noreferrer';
-      a.style.color = 'inherit'; a.textContent = C.contacto.telefono;
-      elWA.innerHTML = ''; elWA.appendChild(a);
-    }
-    const elEmail = document.getElementById('info-email');
-    if (elEmail) {
-      const a = document.createElement('a');
-      a.href = 'mailto:' + C.contacto.email;
-      a.style.color = 'inherit'; a.textContent = C.contacto.email;
-      elEmail.innerHTML = ''; elEmail.appendChild(a);
-    }
-    const elHorario = document.getElementById('info-horario');
-    if (elHorario) {
-      let txt = C.horarios.semana.dias + ': ' + C.horarios.semana.apertura + ' – ' + C.horarios.semana.cierre;
-      if (C.horarios.domingo && C.horarios.domingo.dias) {
-        txt += '\n' + C.horarios.domingo.dias + ': ' + C.horarios.domingo.apertura + ' – ' + C.horarios.domingo.cierre;
-      }
-      elHorario.textContent = txt;
+    function ocultarItem(el) {
+      const item = el && el.closest ? el.closest('.contact-info-item') : null;
+      if (item) item.style.display = 'none';
     }
 
-    // Enlace WhatsApp — todos los .link-whatsapp
+    const elDireccion = document.getElementById('info-direccion');
+    if (elDireccion) {
+      const direccion = String(limpiar(contacto.direccion) || '').trim();
+      if (!direccion) {
+        ocultarItem(elDireccion);
+      } else {
+        mostrarItem(elDireccion);
+        const mapsUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(direccion);
+        const a = document.createElement('a');
+        a.href = mapsUrl; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.style.cssText = 'color:inherit;text-decoration:underline dotted;';
+        a.textContent = direccion;
+        elDireccion.innerHTML = ''; elDireccion.appendChild(a);
+      }
+    }
+
+    const elTel = document.getElementById('info-telefono');
+    if (elTel) {
+      const tel = String(limpiar(contacto.telefono) || '').trim();
+      if (!tel) {
+        ocultarItem(elTel);
+      } else {
+        mostrarItem(elTel);
+        const a = document.createElement('a');
+        a.href = 'tel:' + tel.replace(/[^\d+]/g, '');
+        a.style.color = 'inherit';
+        a.textContent = telefonoVisible(tel) || tel;
+        elTel.innerHTML = ''; elTel.appendChild(a);
+      }
+    }
+
+    const elWA = document.getElementById('info-whatsapp');
+    if (elWA) {
+      const hrefWa = linkWhatsApp();
+      if (!hrefWa) {
+        // Sin canal de WhatsApp válido no se muestra el teléfono general
+        // disfrazado de WhatsApp ni un enlace roto.
+        ocultarItem(elWA);
+      } else {
+        mostrarItem(elWA);
+        const a = document.createElement('a');
+        a.href = hrefWa;
+        a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.style.color = 'inherit';
+        a.textContent = telefonoVisible(contacto.whatsapp) || 'WhatsApp';
+        elWA.innerHTML = ''; elWA.appendChild(a);
+      }
+    }
+
+    const elEmail = document.getElementById('info-email');
+    if (elEmail) {
+      const correo = window.TelefonoWA ? window.TelefonoWA.email(contacto.email) : '';
+      if (!correo) {
+        ocultarItem(elEmail);
+      } else {
+        mostrarItem(elEmail);
+        const a = document.createElement('a');
+        a.href = 'mailto:' + correo;
+        a.style.color = 'inherit'; a.textContent = correo;
+        elEmail.innerHTML = ''; elEmail.appendChild(a);
+      }
+    }
+
+    const elHorario = document.getElementById('info-horario');
+    if (elHorario) {
+      const hs = C.horarios || {};
+      const semana = hs.semana || {};
+      const domingo = hs.domingo || {};
+      const lineas = [];
+      if (semana.dias) {
+        lineas.push(semana.dias + (semana.apertura || semana.cierre
+          ? ': ' + (semana.apertura || '') + ' – ' + (semana.cierre || '')
+          : ''));
+      }
+      if (domingo.dias) {
+        lineas.push(domingo.dias + (domingo.apertura || domingo.cierre
+          ? ': ' + (domingo.apertura || '') + ' – ' + (domingo.cierre || '')
+          : ''));
+      }
+      if (!lineas.length) {
+        ocultarItem(elHorario);
+      } else {
+        mostrarItem(elHorario);
+        elHorario.textContent = lineas.join(' · ');
+      }
+    }
+
+    // Enlace WhatsApp — todos los .link-whatsapp.
+    // Sin un número normalizable el control se oculta (no queda un href roto).
+    const hrefWA = linkWhatsApp();
     document.querySelectorAll('.link-whatsapp').forEach(function(el) {
-      el.href = linkWhatsApp();
+      if (!hrefWA) {
+        el.hidden = true;
+        el.style.display = 'none';
+        el.removeAttribute('href');
+        return;
+      }
+      el.hidden = false;
+      el.style.display = '';
+      el.href = hrefWA;
       el.setAttribute('target', '_blank');
       el.setAttribute('rel', 'noopener noreferrer');
     });
 
-    // Redes sociales
-    var redes = { 'link-fb': C.contacto.facebook, 'link-ig': C.contacto.instagram, 'link-tt': C.contacto.tiktok };
+    // Redes sociales: una red desactivada, vacía o '#' oculta su icono.
+    var redes = { 'link-fb': contacto.facebook, 'link-ig': contacto.instagram, 'link-tt': contacto.tiktok };
     Object.keys(redes).forEach(function(cls) {
-      var url = redes[cls];
+      var url = redes[cls] == null ? '' : String(redes[cls]).trim();
+      // Mismo criterio que el backend: https absoluto o ruta interna.
+      var activa = url !== '' && url !== '#' && (/^https:\/\//i.test(url) || url.charAt(0) === '/');
       document.querySelectorAll('.' + cls).forEach(function(el) {
-        el.href = url || '#';
-        if (url && url !== '#') { el.target = '_blank'; el.rel = 'noopener noreferrer'; }
+        el.hidden = !activa;
+        el.style.display = activa ? '' : 'none';
+        if (activa) {
+          el.href = url;
+          el.target = '_blank';
+          el.rel = 'noopener noreferrer';
+        } else {
+          el.removeAttribute('href');
+        }
       });
     });
 
     // CTA: botón Cómo llegar
     var btnLlegar = document.getElementById('btn-como-llegar');
     if (btnLlegar) {
-      btnLlegar.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(C.contacto.direccion);
-      btnLlegar.target = '_blank';
-      btnLlegar.rel = 'noopener noreferrer';
+      const direccion = String(limpiar(contacto.direccion) || '').trim();
+      if (!direccion) {
+        btnLlegar.style.display = 'none';
+      } else {
+        btnLlegar.style.display = '';
+        btnLlegar.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(direccion);
+        btnLlegar.target = '_blank';
+        btnLlegar.rel = 'noopener noreferrer';
+      }
     }
 
     // Grid de productos destacados
@@ -1747,7 +1864,7 @@ function linkWhatsApp(msg)     {
       var dest = productosDestacados().slice(0, 4);
       grid.innerHTML = dest.map(function(p) {
         var cat = C.categorias[p.categoria] || { label: p.categoria };
-        var waUrl = 'https://wa.me/' + C.contacto.whatsapp + '?text=' + encodeURIComponent('Hola, quisiera consultar sobre: ' + p.nombre);
+        var waUrl = linkWhatsApp('Hola, quisiera consultar sobre: ' + p.nombre);
         return '<div class="col-6 col-md-3">' +
           '<div class="featured-item">' +
           '<img src="' + esc(p.imagen) + '" alt="' + esc(p.nombre) + '"' +
@@ -1756,12 +1873,13 @@ function linkWhatsApp(msg)     {
           '<div>' +
           '<small>' + esc(cat.label) + '</small>' +
           '<h3 style="color:#fff;font-family:\'Playfair Display\',serif;font-size:1rem;margin:0">' + esc(p.nombre) + '</h3>' +
-          '<a href="' + waUrl + '" target="_blank" rel="noopener noreferrer"' +
-          ' class="btn btn-sm mt-1"' +
-          ' style="background:var(--accent);color:var(--primary);font-size:.72rem;padding:.25rem .7rem;border-radius:50px;display:inline-block;font-weight:700;"' +
-          ' aria-label="Consultar precio de ' + esc(p.nombre) + ' por WhatsApp">' +
-          '<i class="bi bi-whatsapp me-1" aria-hidden="true"></i>Consultar precio' +
-          '</a>' +
+          (waUrl ?
+            '<a href="' + waUrl + '" target="_blank" rel="noopener noreferrer"' +
+            ' class="btn btn-sm mt-1"' +
+            ' style="background:var(--accent);color:var(--primary);font-size:.72rem;padding:.25rem .7rem;border-radius:50px;display:inline-block;font-weight:700;"' +
+            ' aria-label="Consultar precio de ' + esc(p.nombre) + ' por WhatsApp">' +
+            '<i class="bi bi-whatsapp me-1" aria-hidden="true"></i>Consultar precio' +
+            '</a>' : '') +
           '</div></div></div></div>';
       }).join('');
     }
@@ -1789,8 +1907,14 @@ function linkWhatsApp(msg)     {
         (p.descripcion ? '<p class="small text-muted mb-2">' + esc(p.descripcion) + '</p>' : '') +
         montoHtml(p) +
         '<div class="cart-actions" data-cart-zone="' + esc(p.producto_id) + '">' + controlesCarrito(p) + '</div>' +
-        '<a class="btn btn-outline-primary btn-sm mt-2" href="' + linkWhatsApp(message) + '" target="_blank" rel="noopener noreferrer">' +
-        '<i class="bi bi-whatsapp me-1" aria-hidden="true"></i>Consultar</a></article></div>';
+        (function() {
+          // "Consultar" solo se dibuja si hay un WhatsApp configurado. Sin número
+          // no se muestra un enlace roto hacia la consulta del producto.
+          const href = linkWhatsApp(message);
+          if (!href) return '';
+          return '<a class="btn btn-outline-primary btn-sm mt-2" href="' + href + '" target="_blank" rel="noopener noreferrer">' +
+                 '<i class="bi bi-whatsapp me-1" aria-hidden="true"></i>Consultar</a>';
+        })() + '</article></div>';
     }
 
     /* Controles de carrito de una tarjeta. Devuelve el HTML de la zona
@@ -1839,30 +1963,11 @@ function linkWhatsApp(msg)     {
         if (agregar) {
           window.Carrito.agregar(agregar, 1);
         } else if (sumar) {
-          var lsuma = window.Carrito.lineaPorProducto(sumar);
-          window.Carrito.cambiarCantidad(sumar, (lsuma ? Number(lsuma.cantidad) : 0) + 1);
+          window.Carrito.ajustarCantidad(sumar, 1);
         } else if (restar) {
-          var lrest = window.Carrito.lineaPorProducto(restar);
-          window.Carrito.cambiarCantidad(restar, (lrest ? Number(lrest.cantidad) : 0) - 1);
+          window.Carrito.ajustarCantidad(restar, -1);
         }
       });
-    }
-    function tarjetaCategoria(c) {
-      var count = productosActivos().filter(function(p) { return p.categoria === c.slug; }).length;
-      var waUrl = 'https://wa.me/' + C.contacto.whatsapp + '?text=' + encodeURIComponent('Hola, quisiera consultar sobre productos de: ' + c.label);
-      return '<div class="col-sm-6 col-lg-4 fade-up">' +
-        '<div class="product-card card"><div class="card-body">' +
-        '<div class="icon-wrap" style="background:' + esc(c.bg) + ';">' +
-        '<i class="bi ' + esc(c.icon) + '" style="color:' + esc(c.color) + ';" aria-hidden="true"></i>' +
-        '</div>' +
-        '<h3 style="font-family:\'Playfair Display\',serif;font-size:1.15rem;color:var(--primary);margin-bottom:.5rem;">' + esc(c.label) + '</h3>' +
-        '<p>' + count + ' producto' + (count !== 1 ? 's' : '') + ' disponible' + (count !== 1 ? 's' : '') + ' en esta categoría.</p>' +
-        '<a href="' + waUrl + '" target="_blank" rel="noopener noreferrer"' +
-        ' class="tag-pill text-decoration-none"' +
-        ' style="background:' + esc(c.bg) + ';color:' + esc(c.color) + ';"' +
-        ' aria-label="Consultar productos de ' + esc(c.label) + ' por WhatsApp">' +
-        '<i class="bi bi-whatsapp me-1" aria-hidden="true"></i>Consultar precios' +
-        '</a></div></div></div>';
     }
     function rubrosPublicados() {
       return (C.rubros || []).filter(function(r) { return r.activo !== false; })
@@ -1937,14 +2042,57 @@ function linkWhatsApp(msg)     {
 
     const priceGrid = document.getElementById('price-grid');
     const categoryFilter = document.getElementById('filtrar-categoria');
-    const catGrid = document.getElementById('cat-grid');
     const rubros = rubrosCatalogo();
-    if (categoryFilter) {
-      categoryFilter.innerHTML = '<option value="">Todas las categorías</option>';
-      if (rubros.length) {
+    var catalogoRubro = '';
+    var catalogoCategoria = '';
+
+    function nombreCortoRubro(nombre) {
+      var texto = String(nombre || '').trim();
+      var partes = texto.split(/\s+y\s+/i);
+      return partes.length > 1 ? partes[0] : texto;
+    }
+
+    function textoTodosRubro(r) {
+      var nombre = String(r.nombre || '').trim();
+      if (r.slug === 'libreria' || r.slug === 'ferreteria') {
+        return 'Ver toda la ' + nombreCortoRubro(nombre).toLocaleLowerCase('es');
+      }
+      return 'Ver todo el rubro: ' + nombre;
+    }
+
+    function rubroPorSlug(slug) {
+      return rubros.filter(function(r) { return r.slug === slug; })[0] || null;
+    }
+
+    function cerrarNavMovil() {
+      var navMenu = document.getElementById('navMenu');
+      if (!navMenu || !navMenu.classList.contains('show')) return;
+      var toggler = document.querySelector('.navbar-toggler');
+      if (toggler) toggler.click();
+    }
+
+    function poblarFiltroCategorias() {
+      if (!categoryFilter) return;
+      var rubro = rubroPorSlug(catalogoRubro);
+      categoryFilter.innerHTML = '';
+      var primera = document.createElement('option');
+      primera.value = '';
+      primera.textContent = rubro
+        ? 'Todas las categorías de ' + rubro.nombre
+        : 'Todas las categorías';
+      categoryFilter.appendChild(primera);
+
+      if (rubro) {
+        catsDe(rubro.slug).forEach(function(c) {
+          var option = document.createElement('option');
+          option.value = c.slug;
+          option.textContent = c.label;
+          categoryFilter.appendChild(option);
+        });
+      } else if (rubros.length) {
         rubros.forEach(function(r) {
           catsDe(r.slug).forEach(function(c) {
-            const option = document.createElement('option');
+            var option = document.createElement('option');
             option.value = c.slug;
             option.textContent = r.nombre + ' — ' + c.label;
             categoryFilter.appendChild(option);
@@ -1952,81 +2100,232 @@ function linkWhatsApp(msg)     {
         });
       } else {
         Object.keys(C.categorias || {}).forEach(function(k) {
-          const option = document.createElement('option');
+          var c = C.categorias[k];
+          if (c.activo === false) return;
+          var option = document.createElement('option');
           option.value = k;
-          option.textContent = C.categorias[k].label;
+          option.textContent = c.label;
           categoryFilter.appendChild(option);
         });
       }
+
+      categoryFilter.value = catalogoCategoria || '';
+      if (categoryFilter.value !== (catalogoCategoria || '')) {
+        categoryFilter.value = '';
+        catalogoCategoria = '';
+      }
     }
 
-    var bloqueFerreteria = document.getElementById('ferreteria');
-    if (bloqueFerreteria && (C.rubros || []).length) {
-      var ferreteriaActiva = (C.rubros || []).some(function(r) { return r.slug === 'ferreteria' && r.activo !== false; });
-      bloqueFerreteria.style.display = ferreteriaActiva ? '' : 'none';
+    function actualizarTituloCatalogo() {
+      var titulo = document.getElementById('catalogo-titulo');
+      var contexto = document.getElementById('catalogo-contexto');
+      var destacados = document.getElementById('featured-bloque');
+      if (!titulo || !contexto) return;
+      var rubro = rubroPorSlug(catalogoRubro);
+      var categoria = catalogoCategoria ? C.categorias[catalogoCategoria] : null;
+
+      // Al filtrar por rubro o categoría, la vitrina de destacados se oculta
+      // para que el listado filtrado sea la única lista de productos visible.
+      if (destacados) {
+        destacados.style.display = (catalogoRubro || catalogoCategoria) ? 'none' : '';
+      }
+
+      if (categoria && categoria.activo !== false) {
+        titulo.textContent = categoria.label;
+        contexto.textContent = (rubro ? rubro.nombre + ' · ' : '') +
+          'Precios en guaraníes. Consulta por WhatsApp para confirmar disponibilidad.';
+      } else if (rubro) {
+        titulo.textContent = rubro.nombre;
+        contexto.textContent = 'Todos los productos del rubro. Precios en guaraníes. ' +
+          'Consulta por WhatsApp para confirmar disponibilidad.';
+      } else {
+        titulo.textContent = 'Productos y precios';
+        contexto.textContent = 'Precios expresados en guaraníes. Consulta por WhatsApp para confirmar disponibilidad.';
+      }
+    }
+
+    function renderCatalogoNav() {
+      var placeholder = document.getElementById('nav-rubros-placeholder');
+      if (!placeholder || !placeholder.parentNode) return;
+      var lista = placeholder.parentNode;
+      Array.prototype.forEach.call(lista.querySelectorAll('.nav-rubro-item'), function(el) {
+        el.remove();
+      });
+
+      rubros.forEach(function(r) {
+        var cats = catsDe(r.slug);
+        var item = document.createElement('li');
+        item.className = 'nav-item dropdown nav-rubro-item';
+
+        var toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'nav-link dropdown-toggle';
+        toggle.setAttribute('data-bs-toggle', 'dropdown');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-haspopup', 'true');
+        toggle.textContent = nombreCortoRubro(r.nombre);
+        toggle.title = r.nombre;
+
+        var menu = document.createElement('ul');
+        menu.className = 'dropdown-menu';
+
+        var todosLi = document.createElement('li');
+        var todos = document.createElement('a');
+        todos.className = 'dropdown-item';
+        todos.href = '#productos';
+        todos.setAttribute('data-catalogo-rubro', r.slug);
+        todos.setAttribute('data-catalogo-categoria', '');
+        todos.textContent = textoTodosRubro(r);
+        todosLi.appendChild(todos);
+        menu.appendChild(todosLi);
+
+        if (cats.length) {
+          var divisor = document.createElement('li');
+          divisor.innerHTML = '<hr class="dropdown-divider">';
+          menu.appendChild(divisor);
+        }
+
+        cats.forEach(function(c) {
+          var li = document.createElement('li');
+          var enlace = document.createElement('a');
+          enlace.className = 'dropdown-item';
+          enlace.href = '#productos';
+          enlace.setAttribute('data-catalogo-rubro', r.slug);
+          enlace.setAttribute('data-catalogo-categoria', c.slug);
+          enlace.textContent = c.label;
+          li.appendChild(enlace);
+          menu.appendChild(li);
+        });
+
+        item.appendChild(toggle);
+        item.appendChild(menu);
+        lista.insertBefore(item, placeholder);
+      });
+
+      if (!window.catalogoNavDelegado) {
+        window.catalogoNavDelegado = true;
+        lista.addEventListener('click', function(evento) {
+          if (!evento.target.closest) return;
+          var enlace = evento.target.closest('[data-catalogo-rubro]');
+          if (!enlace) return;
+          evento.preventDefault();
+          seleccionarCatalogo(
+            enlace.getAttribute('data-catalogo-rubro'),
+            enlace.getAttribute('data-catalogo-categoria') || ''
+          );
+        });
+      }
+    }
+
+    function seleccionarCatalogo(rubroSlug, categoriaSlug) {
+      var rubro = rubroPorSlug(rubroSlug);
+      if (!rubro) return;
+      catalogoRubro = rubro.slug;
+      catalogoCategoria = '';
+      if (categoriaSlug) {
+        var categoria = C.categorias[categoriaSlug];
+        if (categoria && categoria.activo !== false && categoria.rubro_slug === rubro.slug) {
+          catalogoCategoria = categoriaSlug;
+        }
+      }
+      poblarFiltroCategorias();
+      if (categoryFilter) categoryFilter.value = catalogoCategoria;
+      actualizarTituloCatalogo();
+      window.filtrarListaPrecios();
+      cerrarNavMovil();
+      var destino = document.getElementById('productos');
+      if (destino && destino.scrollIntoView) {
+        destino.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
 
     window.filtrarListaPrecios = function() {
-      const query = (document.getElementById('buscar-producto').value || '').trim().toLowerCase();
-      const selectedCategory = categoryFilter ? categoryFilter.value : '';
-      if (!rubros.length) {
-        if (catGrid) {
-          catGrid.innerHTML = Object.keys(C.categorias || {})
-            .filter(function(k) { return k !== 'ferreteria'; })
-            .map(function(k) { return tarjetaCategoria(Object.assign({ slug: k }, C.categorias[k])); }).join('');
+      if (!priceGrid) return;
+      var query = (document.getElementById('buscar-producto').value || '').trim().toLowerCase();
+      var selectedCategory = categoryFilter ? categoryFilter.value : '';
+
+      // Si la selección vino del <select>, el rubro se deduce de la categoría.
+      if (selectedCategory && selectedCategory !== catalogoCategoria) {
+        var cat = C.categorias[selectedCategory];
+        if (cat && cat.activo !== false) {
+          catalogoCategoria = selectedCategory;
+          catalogoRubro = cat.rubro_slug || '';
+          poblarFiltroCategorias();
+          categoryFilter.value = selectedCategory;
+        } else {
+          selectedCategory = '';
+          catalogoCategoria = '';
+          if (categoryFilter) categoryFilter.value = '';
         }
-        if (!priceGrid) return;
-        const items = productosActivos().filter(function(p) {
-          const text = (p.nombre + ' ' + (p.descripcion || '')).toLowerCase();
-          return (!query || text.indexOf(query) >= 0) && (!selectedCategory || p.categoria === selectedCategory);
-        });
-        priceGrid.innerHTML = items.length
-          ? items.map(tarjetaPrecio).join('')
-          : '<div class="col-12"><p class="text-center text-muted py-3">No hay productos que coincidan con la búsqueda.</p></div>';
+      } else if (!selectedCategory) {
+        catalogoCategoria = '';
+      }
+
+      actualizarTituloCatalogo();
+
+      var items = productosActivos().filter(function(p) {
+        var text = (p.nombre + ' ' + (p.descripcion || '')).toLowerCase();
+        if (catalogoRubro && p.rubro_slug !== catalogoRubro) return false;
+        if (selectedCategory && p.categoria !== selectedCategory) return false;
+        return !query || text.indexOf(query) >= 0;
+      });
+
+      var mensaje;
+      if (query) {
+        mensaje = 'No hay productos que coincidan con la búsqueda.';
+      } else if (catalogoCategoria) {
+        mensaje = 'No hay productos para mostrar en esta categoría todavía.';
+      } else if (catalogoRubro) {
+        mensaje = 'No hay productos para mostrar en este rubro todavía.';
+      } else {
+        mensaje = 'No hay productos para mostrar.';
+      }
+
+      if (!items.length) {
+        priceGrid.innerHTML = '<div class="col-12"><p class="text-center text-muted py-3">' +
+          mensaje + '</p></div>';
         return;
       }
 
-      if (catGrid) {
-        catGrid.innerHTML = rubros.map(function(r) {
-          var cats = catsDe(r.slug).filter(function(c) { return !selectedCategory || c.slug === selectedCategory; });
-          if (selectedCategory && !cats.length) return '';
-          var publicados = productosActivos().filter(function(p) { return p.rubro_slug === r.slug; });
-          var vacio = (!query && !selectedCategory && !publicados.length)
-            ? '<div class="col-12"><p class="text-center text-muted">Este rubro todavía no tiene productos publicados.</p></div>'
-            : '';
-          return '<div class="col-12 mt-2" id="rubro-' + esc(r.slug) + '">' +
-            '<span class="section-tag"><i class="bi ' + esc(r.icono || 'bi-tag') + '" aria-hidden="true"></i> ' + esc(r.nombre) + '</span>' +
-            '<h3 class="section-title mt-1" style="font-size:1.45rem">' + esc(r.nombre) + '</h3>' +
-            (r.descripcion ? '<p class="text-muted mb-0">' + esc(r.descripcion) + '</p>' : '') +
-            '</div>' + cats.map(tarjetaCategoria).join('') + vacio;
-        }).join('');
+      // Con rubro o categoría seleccionados se muestra una sola lista.
+      if (catalogoRubro || selectedCategory) {
+        priceGrid.innerHTML = items.map(tarjetaPrecio).join('');
+        return;
       }
-      if (!priceGrid) return;
+
+      // Sin selección se conserva el agrupado por rubro del catálogo.
+      if (!rubros.length) {
+        priceGrid.innerHTML = items.map(tarjetaPrecio).join('');
+        return;
+      }
+
       var html = '';
       var alguno = false;
       rubros.forEach(function(r) {
-        var grupo = [];
-        catsDe(r.slug).forEach(function(c) {
-          if (selectedCategory && c.slug !== selectedCategory) return;
-          var items = productosActivos().filter(function(p) {
-            var text = (p.nombre + ' ' + (p.descripcion || '')).toLowerCase();
-            return p.categoria === c.slug && (!query || text.indexOf(query) >= 0);
-          });
-          if (!items.length) return;
-          alguno = true;
-          items.forEach(function(p) { grupo.push(p); });
-        });
-        if (!grupo.length) return;
+        var delRubro = items.filter(function(p) { return p.rubro_slug === r.slug; });
+        if (!delRubro.length) return;
+        alguno = true;
         html += '<div class="col-12"><h4 class="price-rubro">' + esc(r.nombre) + '</h4></div>' +
-          grupo.map(tarjetaPrecio).join('');
+          delRubro.map(tarjetaPrecio).join('');
       });
       priceGrid.innerHTML = alguno
         ? html
-        : '<div class="col-12"><p class="text-center text-muted py-3">' +
-          (query || selectedCategory ? 'No hay productos que coincidan con la búsqueda.' : 'No hay productos publicados.') +
-          '</p></div>';
+        : '<div class="col-12"><p class="text-center text-muted py-3">' + mensaje + '</p></div>';
     };
+
     renderServicios();
+
+    var bloqueFerreteria = document.getElementById('ferreteria');
+    if (bloqueFerreteria && (C.rubros || []).length) {
+      var ferreteriaActiva = (C.rubros || []).some(function(r) {
+        return r.slug === 'ferreteria' && r.activo !== false;
+      });
+      bloqueFerreteria.style.display = ferreteriaActiva ? '' : 'none';
+    }
+
+    poblarFiltroCategorias();
+    actualizarTituloCatalogo();
+    renderCatalogoNav();
     window.filtrarListaPrecios();
 
     // Footer
@@ -2086,6 +2385,9 @@ function linkWhatsApp(msg)     {
 
     // ── Cierra menú móvil al hacer clic en un enlace de nav ──
     document.querySelectorAll('#navMenu .nav-link').forEach(function(link) {
+      // Los toggles de rubro abren su propio desplegable; no deben cerrar
+      // el menú móvil antes de mostrar las categorías.
+      if (link.hasAttribute('data-bs-toggle')) return;
       link.addEventListener('click', function() {
         var navMenu = document.getElementById('navMenu');
         if (navMenu && navMenu.classList.contains('show')) {
@@ -2107,7 +2409,19 @@ function linkWhatsApp(msg)     {
     var mensaje = (document.getElementById('wa-mensaje').value || '').trim();
     var texto = 'Hola' + (nombre ? ', mi nombre es ' + nombre : '') +
                 '. Consulta sobre: ' + tema + (mensaje ? '. ' + mensaje : '.');
-    window.open('https://wa.me/' + CONFIG.contacto.whatsapp + '?text=' + encodeURIComponent(texto), '_blank', 'noopener,noreferrer');
+
+    var href = linkWhatsApp(texto);
+    if (!href) {
+      // Sin WhatsApp configurado no abrimos una pestaña rota: avisamos al
+      // usuario mostrando el teléfono real de la tienda, si está cargado.
+      var contacto = (window.ConfigWeb ? window.ConfigWeb.contacto() : {});
+      var tel = (window.TelefonoWA ? window.TelefonoWA.visible(contacto.telefono) : '') || '';
+      alert(tel
+        ? 'La tienda no tiene WhatsApp habilitado. Puedes llamar al ' + tel + '.'
+        : 'La tienda no tiene un canal de contacto configurado todavía.');
+      return;
+    }
+    window.open(href, '_blank', 'noopener,noreferrer');
   }
   </script>
   <!-- ═══════════════ CARRITO (panel lateral + modal de pedido) ═══════════════ -->
